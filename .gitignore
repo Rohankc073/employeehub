@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+.claude/
+
+# Secrets and data stay on each machine
+server/.env
+server/.env.*
+!server/.env.example
+server/storage/uploads/*
+!server/storage/uploads/.gitkeep
+server/storage/test-uploads/
+server/logs/
+
+# Built on the server by deploy/update.sh
+client/dist/

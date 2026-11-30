@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  /* Clean "Atlas" style: navy top bar, white surfaces, slate greys, one blue accent. */
+  --color-paper: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-faint: #8b95a7;
+  --color-line: #e6eaf1;
+  --color-line-strong: #cfd6e1;
+
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-soft: #eef3ff;
+
+  --color-nav: #0b1b33;
+  --color-nav-2: #0f2544;
+  --color-nav-line: rgb(255 255 255 / 0.08);
+  --color-nav-hover: #15304f;
+  --color-nav-text: #9fb0c9;
+  --color-nav-active: #7aa7ff;
+
+  --color-brand-1: #0b1f3a;
+  --color-brand-2: #143a6e;
+  --color-brand-3: #1d4ed8;
+
+  --color-danger: #c8323f;
+  --color-danger-soft: #fdecee;
+  --color-warn: #a86200;
+  --color-warn-soft: #fff4e0;
+  --color-ok: #12804a;
+  --color-ok-soft: #e5f5ec;
+  --color-info: #0b6aa8;
+  --color-info-soft: #e6f2fa;
+
+  --font-sans: "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 6px -2px rgb(15 23 42 / 0.05);
+  --shadow-pop: 0 16px 40px -12px rgb(10 26 51 / 0.25), 0 4px 10px rgb(10 26 51 / 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper text-ink font-sans text-sm leading-normal;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-ink tracking-[-0.015em];
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+}
+
+@utility bg-sidebar {
+  background-image: linear-gradient(180deg, var(--color-nav-2) 0%, var(--color-nav) 60%);
+}
+
+/* Thin, quiet scrollbars inside panels. */
+@utility scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.35) transparent;
+}
+
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%238b95a7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1.1rem;
+  padding-right: 2.2rem;
+}
+
+@utility bg-brand {
+  background-image: linear-gradient(110deg, var(--color-brand-1) 0%, var(--color-brand-2) 55%, var(--color-brand-3) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,24 @@
+# EmployeeHub database: MySQL in Docker, the same way Atlas runs its Postgres.
+# Started by deploy/server-setup.sh with server/.env as the env file.
+# Listens only on 127.0.0.1, so nothing outside the server can reach it.
+services:
+  db:
+    image: mysql:8.4
+    container_name: employeehub-db
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DB_PORT:-33306}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?set DB_NAME in server/.env}
+      MYSQL_USER: ${DB_USER:?set DB_USER in server/.env}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in server/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in server/.env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - employeehub_db:/var/lib/mysql
+
+volumes:
+  employeehub_db:

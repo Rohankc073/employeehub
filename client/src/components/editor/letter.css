@@ -1,0 +1,160 @@
+/* A4 page look for editing and previewing letters. Mirrors the PDF's typography. */
+.letter-page {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(29 32 51 / 0.12);
+  display: flex;
+  flex-direction: column;
+}
+.letter-band {
+  display: block;
+  width: 100%;
+  object-fit: contain;
+}
+.letter-body,
+.letter-preview-body {
+  flex: 1;
+  padding: 4mm var(--letter-margin, 18mm);
+  font-family: Aptos, Calibri, Carlito, "Helvetica Neue", Arial, sans-serif;
+  font-size: var(--letter-font, 11pt);
+  line-height: 1.22;
+  color: #1d2033;
+}
+.letter-doc {
+  min-height: 180mm;
+}
+.letter-doc p,
+.letter-preview-body p {
+  margin: 0 0 8pt;
+}
+.letter-doc h1,
+.letter-doc h2,
+.letter-doc h3,
+.letter-preview-body h1,
+.letter-preview-body h2,
+.letter-preview-body h3 {
+  margin: 12pt 0 6pt;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.letter-doc h1,
+.letter-preview-body h1 {
+  font-size: 16pt;
+}
+.letter-doc h2,
+.letter-preview-body h2 {
+  font-size: 14pt;
+}
+.letter-doc h3,
+.letter-preview-body h3 {
+  font-size: 12pt;
+}
+.letter-doc ul,
+.letter-preview-body ul {
+  list-style: disc;
+  padding-left: 18pt;
+  margin: 0 0 8pt;
+}
+.letter-doc ol,
+.letter-preview-body ol {
+  list-style: decimal;
+  padding-left: 18pt;
+  margin: 0 0 8pt;
+}
+.letter-doc table,
+.letter-preview-body table {
+  border-collapse: collapse;
+  width: 100% !important;
+  table-layout: fixed;
+  margin: 0 0 8pt;
+}
+.letter-doc li,
+.letter-preview-body li {
+  margin: 0 0 4pt;
+}
+.letter-doc li p,
+.letter-preview-body li p {
+  margin: 0;
+}
+.letter-doc td,
+.letter-doc th,
+.letter-preview-body td,
+.letter-preview-body th {
+  border: 0.6pt solid #1d2033;
+  padding: 1pt 5pt;
+  vertical-align: top;
+  text-align: left;
+}
+.letter-doc td p,
+.letter-preview-body td p {
+  margin: 0;
+}
+/* <hr> is a page break in letters */
+.letter-doc hr,
+.letter-preview-body hr {
+  border: 0;
+  border-top: 2px dashed #c9cdd8;
+  margin: 14pt -10mm;
+  position: relative;
+  overflow: visible;
+}
+.letter-doc hr::after,
+.letter-preview-body hr::after {
+  content: "Page break";
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  transform: translateX(-50%);
+  background: #fff;
+  padding: 0 8px;
+  font: 600 10px/16px "Inter Variable", sans-serif;
+  color: #9497a8;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.letter-doc hr.ProseMirror-selectednode {
+  border-top-color: #1e4bd2;
+}
+.letter-doc img,
+.letter-preview-body img {
+  max-width: 100%;
+}
+.letter-doc .selectedCell {
+  background: #e9effd;
+}
+
+/* Field chips in the editor */
+.letter-doc span.field,
+.field-chip {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 1px;
+  border-radius: 4px;
+  background: #e9effd;
+  color: #1a3fae;
+  border: 1px solid #c7d5fa;
+  font-size: 0.92em;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.letter-doc span.field.ProseMirror-selectednode {
+  outline: 2px solid #1e4bd2;
+}
+
+/* Filled values in the on-screen preview */
+.letter-preview-body mark.letter-value {
+  background: #e6f6ed;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.letter-preview-body mark.letter-gap {
+  background: #fff4e0;
+  color: #b96c00;
+  border-bottom: 1px dashed #b96c00;
+  padding: 0 4px;
+  font-weight: 600;
+}
