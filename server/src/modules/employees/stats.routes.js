@@ -1,5 +1,84 @@
 const express = require("express");
 const { pool } = require("../../db/pool");
+const { addDays, companyCalendar, companyToday, leavePeriods, monthOf, parseMonth, previousMonth } = require("../attendance/month");
+const { groupHolidays } = require("../attendance/attendance.routes");
+const { monthPayroll } = require("../payroll/payroll.routes");
+
+// Loaded on first use: the notifications module loads this one's neighbours.
+const unmarkedByDate = (...a) => require("../notifications/notifications.routes").unmarkedByDate(...a);
+
+const LEAVE = ["paid_leave", "sick_leave", "unpaid_leave"];
+const money = (t) => ({ currency: t.currency, net: t.net, employees: t.employees });
+
+/** Today, leave, holidays, this month's attendance and payroll, in the office's own dates. */
+async function officeSnapshot(companyId) {
+  const calendar = await companyCalendar(pool, companyId);
+  const today = await companyToday(pool, companyId);
+  const m = parseMonth(monthOf(today, calendar), calendar);
+  const prev = parseMonth(previousMonth(today, calendar), calendar);
+
+  const [todayRows] = await pool.query(
+    `SELECT a.status, COUNT(*) AS n FROM attendance a JOIN employees e ON e.id = a.employee_id
+     WHERE a.company_id = ? AND a.date = ? AND e.status IN ('active','on_notice') GROUP BY a.status`,
+    [companyId, today]
+  );
+  const t = Object.fromEntries(todayRows.map((r) => [r.status, Number(r.n)]));
+  // Who is due at work today (not on a weekly off or a holiday) and how many aren't marked.
+  const due = (await unmarkedByDate(pool, companyId, today, today, calendar)).get(today) ?? { working: 0, missing: 0 };
+
+  const [monthRows] = await pool.query(
+    `SELECT a.status, COUNT(*) AS n FROM attendance a WHERE a.company_id = ? AND a.date BETWEEN ? AND ? GROUP BY a.status`,
+    [companyId, m.start, today < m.end ? today : m.end]
+  );
+  const mm = Object.fromEntries(monthRows.map((r) => [r.status, Number(r.n)]));
+
+  const periods = await leavePeriods(pool, companyId, { from: today, to: addDays(today, 30) });
+  const onLeave = periods.filter((p) => p.from <= today && p.to >= today).sort((a, b) => (a.to < b.to ? -1 : 1));
+  const upcomingLeave = periods.filter((p) => p.from > today).sort((a, b) => (a.from < b.from ? -1 : 1)).slice(0, 6);
+
+  const [holidayRows] = await pool.query("SELECT id, date, name, group_id FROM company_holidays WHERE company_id = ? AND date BETWEEN ? AND ? ORDER BY date", [
+    companyId,
+    addDays(today, -60),
+    addDays(today, 180),
+  ]);
+  const holidays = groupHolidays(holidayRows)
+    .filter((h) => h.end_date >= today)
+    .slice(0, 4);
+
+  const [now, last] = await Promise.all([monthPayroll(pool, companyId, m), monthPayroll(pool, companyId, prev)]);
+
+  return {
+    calendar,
+    today,
+    today_attendance: {
+      present: t.present ?? 0,
+      half_day: t.half_day ?? 0,
+      absent: t.absent ?? 0,
+      on_leave: LEAVE.reduce((n, k) => n + (t[k] ?? 0), 0),
+      expected: due.working,
+      not_marked: due.missing,
+      holiday: holidayRows.find((h) => h.date === today)?.name ?? null,
+    },
+    on_leave: onLeave,
+    upcoming_leave: upcomingLeave,
+    holidays,
+    month: {
+      month: m.month,
+      label: m.label,
+      day: m.days.findIndex((d) => d.date === today) + 1 || null,
+      days: m.days.length,
+      present: mm.present ?? 0,
+      half_day: mm.half_day ?? 0,
+      absent: mm.absent ?? 0,
+      leave: LEAVE.reduce((n, k) => n + (mm[k] ?? 0), 0),
+      unpaid_leave: mm.unpaid_leave ?? 0,
+    },
+    payroll: {
+      current: { month: m.month, label: m.label, in_progress: now.in_progress, status: now.status, by_currency: now.totals.by_currency.map(money), unmarked_days: now.totals.unmarked_days },
+      previous: { month: prev.month, label: prev.label, status: last.status, by_currency: last.totals.by_currency.map(money) },
+    },
+  };
+}
 
 const router = express.Router({ mergeParams: true });
 
@@ -57,6 +136,12 @@ router.get("/", async (req, res) => {
     [companyId]
   );
 
+  const [assetTypes] = await pool.query(
+    `SELECT a.type, COUNT(*) AS n FROM asset_assignments aa JOIN assets a ON a.id = aa.asset_id
+     WHERE aa.company_id = ? AND aa.returned_on IS NULL GROUP BY a.type`,
+    [companyId]
+  );
+
   // Passports that have expired or expire within 60 days, for current staff.
   const [expiring] = await pool.query(
     `SELECT id, full_name, 'passport' AS document, passport_expiry AS expires_on FROM employees
@@ -84,9 +169,10 @@ router.get("/", async (req, res) => {
       recent_joiners: recent,
       by_department: byDepartment,
       birthdays,
-      assets: { assigned: n(assets.assigned), holders: n(assets.holders) },
+      assets: { assigned: n(assets.assigned), holders: n(assets.holders), by_type: Object.fromEntries(assetTypes.map((r) => [r.type, n(r.n)])) },
       expiring_documents: expiring,
       leaving,
+      ...(await officeSnapshot(companyId)),
     },
   });
 });

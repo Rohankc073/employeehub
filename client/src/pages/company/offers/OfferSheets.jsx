@@ -21,7 +21,7 @@ function FilePick({ label, hint, accept, file, onFile, icon: Icon, required }) {
   const [dragging, setDragging] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-muted">
+      <span className="text-[0.8125rem] font-medium text-muted">
         {label}
         {required && <span className="text-danger"> *</span>}
       </span>
@@ -43,7 +43,7 @@ function FilePick({ label, hint, accept, file, onFile, icon: Icon, required }) {
       >
         <Icon className={cn("size-6 shrink-0", file ? "text-ok" : "text-accent")} aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium">{file ? file.name : "Drop a file or click to choose"}</span>
+          <span className="block truncate text-[0.8125rem] font-medium">{file ? file.name : "Drop a file or click to choose"}</span>
           <span className="block text-xs text-muted">{hint}</span>
         </span>
         <input type="file" accept={accept} className="sr-only" onChange={(e) => e.target.files[0] && onFile(e.target.files[0])} />
@@ -118,7 +118,7 @@ export function ImportTemplateSheet({ open, onClose, companyId }) {
 
         <FilePick label="Offer letter" required icon={FileText} accept=".docx,.pdf" file={file} onFile={setFile} hint="PDF (with your letterhead) or Word (.docx)" />
 
-        <div className={cn("flex gap-3 rounded-lg px-4 py-3 text-[13px]", ai ? "bg-accent-soft text-accent" : "bg-paper text-muted")}>
+        <div className={cn("flex gap-3 rounded-lg px-4 py-3 text-[0.8125rem]", ai ? "bg-accent-soft text-accent" : "bg-paper text-muted")}>
           <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
           <p>
             {ai
@@ -191,13 +191,13 @@ export function CreateLetterSheet({ open, onClose, companyId, employee }) {
           </Field>
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-muted">
+          <span className="text-[0.8125rem] font-medium text-muted">
             Template <span className="text-danger">*</span>
           </span>
           {templates.isPending ? (
-            <p className="text-[13px] text-muted">Loading templates…</p>
+            <p className="text-[0.8125rem] text-muted">Loading templates…</p>
           ) : list.length === 0 ? (
-            <p className="rounded-lg bg-warn-soft px-3 py-2.5 text-[13px] text-warn">No templates yet. Create one from Offer letters → Templates.</p>
+            <p className="rounded-lg bg-warn-soft px-3 py-2.5 text-[0.8125rem] text-warn">No templates yet. Create one from Offer letters → Templates.</p>
           ) : (
             <ul className="flex flex-col gap-2" role="radiogroup" aria-label="Template">
               {list.map((t) => (
@@ -214,7 +214,7 @@ export function CreateLetterSheet({ open, onClose, companyId, employee }) {
                   >
                     <FileText className={cn("size-5 shrink-0", templateId === t.id ? "text-accent" : "text-faint")} aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold">{t.name}</span>
+                      <span className="block truncate text-[0.8125rem] font-semibold">{t.name}</span>
                       <span className="block text-xs text-muted">
                         {t.fields.length} field{t.fields.length === 1 ? "" : "s"}
                         {t.has_header ? " · on letterhead" : ""}

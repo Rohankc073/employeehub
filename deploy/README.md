@@ -31,7 +31,7 @@ Database passwords and the session/encryption keys are generated on the server a
 in `/home/atlas/employeehub/server/.env` (mode 600). **Back up that file** – without
 `ENCRYPTION_KEY`, encrypted employee data cannot be read.
 
-To use Ask AI, add `GEMINI_API_KEY=...` to that `.env` on the server, then
+Optional: for smarter field detection when importing offer letters, add `GEMINI_API_KEY=...` to that `.env` on the server, then
 `pm2 restart employeehub --update-env`.
 
 The server needs Node 20+, pm2, Docker and openssl (Atlas already uses all of them).
@@ -62,8 +62,11 @@ Add:
 0 2 * * * bash /home/atlas/employeehub/deploy/backup.sh >> /home/atlas/employeehub-backups/backup.log 2>&1
 ```
 
-Each backup holds the database dump, uploaded files and a copy of `.env`; the last 30 are kept.
-Copy them off the server now and then.
+Each night saves the database dump and a copy of `.env` in a dated folder (the last 30 are
+kept), and brings `~/employeehub-backups/uploads` up to date with the uploaded documents (only
+new files are copied, so it stays the size of the documents themselves). Copy
+`~/employeehub-backups` off the server now and then: a backup on the same disk doesn't survive
+that disk failing.
 
 ## 4. Updating later
 

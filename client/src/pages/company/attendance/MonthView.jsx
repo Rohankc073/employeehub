@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { companyPath } from "@/lib/activeCompany";
-import { STATUS, STATUSES, dayLabel, days as fmtDays, todayIso } from "@/lib/attendance";
+import { STATUS, STATUSES, calendarOf, dayLabel, days as fmtDays, todayIso } from "@/lib/attendance";
 import { Avatar } from "@/components/ui/Avatar";
 import { MenuPopover } from "@/components/ui/MenuPopover";
 import { dayKind, recount } from "./useAttendance";
@@ -11,17 +11,17 @@ import { dayKind, recount } from "./useAttendance";
 const HOLIDAY = "bg-[#f3eefe] text-[#6d3fc0]";
 const HATCH = "bg-[repeating-linear-gradient(135deg,var(--color-line)_0_2px,transparent_2px_6px)]";
 
-function Cell({ emp, day, locked, future, onOpen }) {
+function Cell({ emp, day, cal, locked, future, onOpen }) {
   const kind = dayKind(emp, day);
   const mark = emp.marks[day.date];
   const s = mark && STATUS[mark.status];
   const what = s ? s.label : kind === "holiday" ? `Holiday · ${day.holiday}` : kind === "off" ? "Weekly off" : kind === "out" ? "Not employed" : "Not marked";
-  const label = `${emp.full_name}, ${dayLabel(day.date)}: ${what}`;
+  const label = `${emp.full_name}, ${dayLabel(day.date, cal)}: ${what}`;
 
   if (kind === "out") {
     return (
       <td className="border-b border-line p-[3px]">
-        <div className={cn("mx-auto size-[30px] rounded-md", HATCH)} title={label} />
+        <div className={cn("mx-auto size-[1.875rem] rounded-md", HATCH)} title={label} />
       </td>
     );
   }
@@ -35,7 +35,7 @@ function Cell({ emp, day, locked, future, onOpen }) {
         aria-label={label}
         aria-haspopup="menu"
         className={cn(
-          "mx-auto flex size-[30px] items-center justify-center rounded-md text-[11px] font-bold transition-all enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent/40",
+          "mx-auto flex size-[1.875rem] items-center justify-center rounded-md text-[0.6875rem] font-bold transition-all enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-accent/40",
           s
             ? s.cell
             : kind === "holiday"
@@ -53,10 +53,13 @@ function Cell({ emp, day, locked, future, onOpen }) {
   );
 }
 
+const AHEAD_BLOCKED = ["present", "absent", "half_day"];
+
 export function MonthView({ company, data, save, locked, onOpenDay }) {
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState(null); // { anchor, emp, day }
   const today = todayIso();
+  const cal = calendarOf(company); // Nepali months number their days 1–32 from 1 Baisakh etc.
 
   const employees = useMemo(() => {
     const f = q.trim().toLowerCase();
@@ -75,18 +78,18 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.78125rem] text-muted">
           {STATUSES.map((s) => (
             <span key={s.value} className="inline-flex items-center gap-1.5">
-              <span className={cn("flex h-5 min-w-5 items-center justify-center rounded px-1 text-[10px] font-bold", s.cell)}>{s.code}</span>
+              <span className={cn("flex h-5 min-w-5 items-center justify-center rounded px-1 text-[0.625rem] font-bold", s.cell)}>{s.code}</span>
               {s.label}
             </span>
           ))}
           <span className="inline-flex items-center gap-1.5">
-            <span className={cn("flex size-5 items-center justify-center rounded text-[10px] font-bold", HOLIDAY)}>H</span>Holiday
+            <span className={cn("flex size-5 items-center justify-center rounded text-[0.625rem] font-bold", HOLIDAY)}>H</span>Holiday
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="flex size-5 items-center justify-center rounded bg-warn-soft/60 text-[10px] font-bold text-warn/60">?</span>Not marked
+            <span className="flex size-5 items-center justify-center rounded bg-warn-soft/60 text-[0.625rem] font-bold text-warn/60">?</span>Not marked
           </span>
         </div>
         <div className="relative sm:w-56">
@@ -102,11 +105,11 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
         </div>
       </div>
 
-      <div className="scroll-thin overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
+      <div className="scroll-thin relative overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
         <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 z-20 h-14 min-w-40 border-b border-line bg-paper px-4 text-left text-[11px] font-semibold tracking-wider text-faint uppercase sm:min-w-56">
+              <th scope="col" className="sticky left-0 z-20 h-14 min-w-40 border-b border-line bg-paper px-4 text-left text-[0.6875rem] font-semibold tracking-wider text-faint uppercase sm:min-w-56">
                 Employee
               </th>
               {data.days.map((d) => {
@@ -116,19 +119,19 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
                     <button
                       type="button"
                       onClick={() => onOpenDay(d.date)}
-                      title={`Open ${dayLabel(d.date)}${d.holiday ? ` · ${d.holiday}` : ""}`}
-                      className={cn("mx-auto flex w-[30px] cursor-pointer flex-col items-center rounded-md py-1 leading-tight transition-colors hover:bg-accent-soft", isToday && "bg-accent text-white hover:bg-accent-hover")}
+                      title={`Open ${dayLabel(d.date, cal)}${d.holiday ? ` · ${d.holiday}` : ""}`}
+                      className={cn("mx-auto flex w-[1.875rem] cursor-pointer flex-col items-center rounded-md py-1 leading-tight transition-colors hover:bg-accent-soft", isToday && "bg-accent text-white hover:bg-accent-hover")}
                     >
-                      <span className={cn("text-[10px] font-semibold", isToday ? "text-white/80" : d.holiday ? "text-[#6d3fc0]" : "text-faint")}>{d.dow.slice(0, 1) + d.dow.slice(1, 2).toLowerCase()}</span>
-                      <span className={cn("text-[13px] font-bold tabular-nums", isToday ? "text-white" : "text-ink")}>{Number(d.date.slice(8))}</span>
+                      <span className={cn("text-[0.625rem] font-semibold", isToday ? "text-white/80" : d.holiday ? "text-[#6d3fc0]" : "text-faint")}>{d.dow.slice(0, 1) + d.dow.slice(1, 2).toLowerCase()}</span>
+                      <span className={cn("text-[0.8125rem] font-bold tabular-nums", isToday ? "text-white" : "text-ink")}>{d.bs_day ?? Number(d.date.slice(8))}</span>
                     </button>
                   </th>
                 );
               })}
-              <th scope="col" title="Present days" className="h-14 border-b border-l border-line bg-paper px-3 text-center text-[11px] font-semibold tracking-wider whitespace-nowrap text-faint uppercase">
+              <th scope="col" title="Present days" className="h-14 border-b border-l border-line bg-paper px-3 text-center text-[0.6875rem] font-semibold tracking-wider whitespace-nowrap text-faint uppercase">
                 Present
               </th>
-              <th scope="col" title="Absent + unpaid leave + half of half days" className="h-14 border-b border-line bg-paper px-3 text-center text-[11px] font-semibold tracking-wider whitespace-nowrap text-faint uppercase">
+              <th scope="col" title="Absent + unpaid leave + half of half days" className="h-14 border-b border-line bg-paper px-3 text-center text-[0.6875rem] font-semibold tracking-wider whitespace-nowrap text-faint uppercase">
                 Unpaid
               </th>
             </tr>
@@ -143,13 +146,13 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
                     <Link to={companyPath(company.id, `employees/${emp.id}`)} className="flex min-w-0 items-center gap-2.5">
                       <Avatar name={emp.full_name} size="sm" />
                       <span className="min-w-0">
-                        <span className="block max-w-28 truncate text-[13px] font-semibold text-ink hover:text-accent sm:max-w-40">{emp.full_name}</span>
-                        <span className="block max-w-28 truncate text-[11.5px] text-faint sm:max-w-40">{emp.employee_code || emp.designation || "—"}</span>
+                        <span className="block max-w-28 truncate text-[0.8125rem] font-semibold text-ink hover:text-accent sm:max-w-40">{emp.full_name}</span>
+                        <span className="block max-w-28 truncate text-[0.71875rem] text-faint sm:max-w-40">{emp.employee_code || emp.designation || "—"}</span>
                       </span>
                     </Link>
                   </th>
                   {data.days.map((d) => (
-                    <Cell key={d.date} emp={emp} day={d} locked={locked} future={d.date > today} onOpen={(anchor, e, day) => setMenu({ anchor, emp: e, day })} />
+                    <Cell key={d.date} emp={emp} day={d} cal={cal} locked={locked} future={d.date > today} onOpen={(anchor, e, day) => setMenu({ anchor, emp: e, day })} />
                   ))}
                   <td className="border-b border-l border-line px-3 text-center font-semibold tabular-nums text-ok">{fmtDays(s.present)}</td>
                   <td className={cn("border-b border-line px-3 text-center tabular-nums", unpaid ? "font-semibold text-danger" : "text-faint")}>{fmtDays(unpaid)}</td>
@@ -170,8 +173,8 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
       <MenuPopover anchor={menu?.anchor} onClose={() => setMenu(null)} label="Set attendance" width={220}>
         {menu && (
           <>
-            <p className="truncate px-2.5 pt-1.5 pb-2 text-[12px] text-muted">
-              <span className="font-semibold text-ink">{menu.emp.full_name}</span> · {dayLabel(menu.day.date)}
+            <p className="truncate px-2.5 pt-1.5 pb-2 text-[0.75rem] text-muted">
+              <span className="font-semibold text-ink">{menu.emp.full_name}</span> · {dayLabel(menu.day.date, cal)}
             </p>
             {STATUSES.map((s) => (
               <button
@@ -179,19 +182,25 @@ export function MonthView({ company, data, save, locked, onOpenDay }) {
                 type="button"
                 role="menuitemradio"
                 aria-checked={current === s.value}
+                // Present, absent and half day only once the day has come; leave can be planned ahead.
+                disabled={menu.day.date > today && AHEAD_BLOCKED.includes(s.value) && current !== s.value}
+                title={menu.day.date > today && AHEAD_BLOCKED.includes(s.value) ? "This day hasn't happened yet" : undefined}
                 onClick={() => choose(s.value)}
-                className={cn("flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13.5px] font-medium hover:bg-paper focus:bg-paper focus:outline-none", current === s.value && "bg-paper")}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[0.84375rem] font-medium hover:bg-paper focus:bg-paper focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent",
+                  current === s.value && "bg-paper"
+                )}
               >
-                <span className={cn("flex h-5 min-w-6 items-center justify-center rounded px-1 text-[10px] font-bold", s.cell)}>{s.code}</span>
+                <span className={cn("flex h-5 min-w-6 items-center justify-center rounded px-1 text-[0.625rem] font-bold", s.cell)}>{s.code}</span>
                 <span className="flex-1">{s.label}</span>
-                {current === s.value && <span className="text-[11px] font-semibold text-accent">Current</span>}
+                {current === s.value && <span className="text-[0.6875rem] font-semibold text-accent">Current</span>}
               </button>
             ))}
             <div className="mt-1 flex items-center justify-between border-t border-line px-1 pt-1.5">
-              <button type="button" onClick={() => choose(null)} disabled={!current} className="cursor-pointer rounded-md px-1.5 py-1 text-[13px] text-muted hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-40">
+              <button type="button" onClick={() => choose(null)} disabled={!current} className="cursor-pointer rounded-md px-1.5 py-1 text-[0.8125rem] text-muted hover:bg-paper hover:text-ink disabled:cursor-default disabled:opacity-40">
                 Clear
               </button>
-              <button type="button" onClick={() => (setMenu(null), onOpenDay(menu.day.date))} className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[13px] font-semibold text-accent hover:bg-accent-soft">
+              <button type="button" onClick={() => (setMenu(null), onOpenDay(menu.day.date))} className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[0.8125rem] font-semibold text-accent hover:bg-accent-soft">
                 Whole day <ArrowRight className="size-3.5" aria-hidden />
               </button>
             </div>

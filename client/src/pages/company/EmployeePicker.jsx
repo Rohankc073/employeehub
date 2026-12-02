@@ -37,7 +37,7 @@ export function EmployeePicker({ companyId, value, valueLabel, onChange, exclude
     <div ref={ref} className="relative">
       {value && !open ? (
         <div className={cn("flex h-10 items-center gap-2 rounded-lg border bg-surface px-2.5 text-sm", invalid ? "border-danger" : "border-line-strong")}>
-          <Avatar name={label} size="sm" className="size-6 text-[10px]" />
+          <Avatar name={label} size="sm" className="size-6 text-[0.625rem]" />
           <button type="button" className="flex-1 truncate text-left" onClick={() => setOpen(true)}>
             {label || "Selected"}
           </button>
@@ -71,9 +71,9 @@ export function EmployeePicker({ companyId, value, valueLabel, onChange, exclude
       {open && (
         <ul className="absolute inset-x-0 top-full z-40 mt-1 max-h-64 overflow-auto rounded-md border border-line bg-surface p-1 shadow-pop">
           {results.isPending ? (
-            <li className="px-3 py-2 text-[13px] text-muted">Loading…</li>
+            <li className="px-3 py-2 text-[0.8125rem] text-muted">Loading…</li>
           ) : rows.length === 0 ? (
-            <li className="px-3 py-2 text-[13px] text-muted">{includeCandidates ? "No candidates or employees match." : "No current employees match."}</li>
+            <li className="px-3 py-2 text-[0.8125rem] text-muted">{includeCandidates ? "No candidates or employees match." : "No current employees match."}</li>
           ) : (
             rows.map((r) => (
               <li key={r.id}>
@@ -89,7 +89,7 @@ export function EmployeePicker({ companyId, value, valueLabel, onChange, exclude
                 >
                   <Avatar name={r.full_name} size="sm" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{r.full_name}</span>
+                    <span className="block truncate text-[0.8125rem] font-medium">{r.full_name}</span>
                     <span className="block truncate text-xs text-muted">{[r.designation_name, r.employee_code || (r.status === "candidate" ? "Candidate" : null)].filter(Boolean).join(" · ")}</span>
                   </span>
                 </button>

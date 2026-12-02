@@ -63,7 +63,7 @@ function LookupList({ companyId, kind, title, singular, placeholder }) {
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={list.refetch} />
       ) : rows.length === 0 ? (
-        <p className="px-5 py-8 text-center text-[13px] text-muted">None yet. Add the first one above.</p>
+        <p className="px-5 py-8 text-center text-[0.8125rem] text-muted">None yet. Add the first one above.</p>
       ) : (
         <ul className="max-h-[28rem] divide-y divide-line overflow-y-auto">
           {rows.map((r) => (
@@ -86,7 +86,7 @@ function LookupList({ companyId, kind, title, singular, placeholder }) {
                 </form>
               ) : (
                 <>
-                  <span className="flex-1 truncate text-[13px] font-medium">{r.name}</span>
+                  <span className="flex-1 truncate text-[0.8125rem] font-medium">{r.name}</span>
                   <span className="text-xs text-muted tabular-nums">
                     {r.employee_count} {r.employee_count === 1 ? "person" : "people"}
                   </span>

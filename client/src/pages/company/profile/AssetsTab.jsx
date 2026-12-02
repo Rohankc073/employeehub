@@ -17,7 +17,7 @@ function Row({ r, companyId, action }) {
     <li className="flex items-center gap-3 px-5 py-3">
       <AssetIcon type={r.type} />
       <div className="min-w-0 flex-1">
-        <Link to={companyPath(companyId, `assets/${r.asset_id}`)} className="block truncate text-[13px] font-medium hover:text-accent">
+        <Link to={companyPath(companyId, `assets/${r.asset_id}`)} className="block truncate text-[0.8125rem] font-medium hover:text-accent">
           {assetName(r)}
         </Link>
         <p className="truncate text-xs text-muted">
@@ -72,7 +72,7 @@ export function AssetsTab({ employee }) {
           )}
         </header>
         {current.length === 0 ? (
-          <p className="px-5 py-10 text-center text-[13px] text-muted">{canReceive ? "Nothing given to this person yet." : "Assets can be given once this person joins."}</p>
+          <p className="px-5 py-10 text-center text-[0.8125rem] text-muted">{canReceive ? "Nothing given to this person yet." : "Assets can be given once this person joins."}</p>
         ) : (
           <ul className="divide-y divide-line">
             {current.map((r) => (

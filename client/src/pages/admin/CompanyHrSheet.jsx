@@ -14,7 +14,9 @@ import { Field, Input } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/ListControls";
 import { Sheet } from "@/components/ui/Sheet";
 import { PageLoader, ErrorState } from "@/components/ui/States";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { PASSWORD_HINT, PasswordWithGenerate, generatePassword, password } from "./HrAccountForms";
+import { accessConfirmOptions } from "./accessConfirm";
 
 const newHrSchema = z.object({
   name: z.string().trim().min(2, "Enter the person's name.").max(120),
@@ -119,6 +121,27 @@ export function CompanyHrSheet({ company, justCreated = false, onClose }) {
     },
   });
 
+  // Nobody gains or loses access to a company without confirming exactly who and what.
+  const confirm = useConfirm();
+  const confirmAndSave = async () => {
+    const byId = new Map(accounts.map((a) => [a.id, a]));
+    const entry = (id) => {
+      const a = byId.get(id);
+      return {
+        who: a ? a.name : "An HR account",
+        where: company.name,
+        alsoManages: a ? a.companies.filter((c) => c.id !== company.id).map((c) => c.name) : [],
+      };
+    };
+    const added = selected.filter((id) => !initial.includes(id)).map(entry);
+    const removed = initial.filter((id) => !selected.includes(id)).map(entry);
+    if (await confirm(accessConfirmOptions({ added, removed }))) save.mutate();
+  };
+  const confirmAndCreate = async (values) => {
+    const ok = await confirm(accessConfirmOptions({ added: [{ who: values.name.trim(), where: company.name }] }));
+    if (ok) create.mutate(values);
+  };
+
   const busy = save.isPending || create.isPending;
   const unchanged = sameSet(selected, initial);
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -135,7 +158,7 @@ export function CompanyHrSheet({ company, justCreated = false, onClose }) {
             <Button variant="secondary" onClick={onClose} disabled={busy}>
               {justCreated && unchanged ? "Skip for now" : "Cancel"}
             </Button>
-            <Button onClick={() => (unchanged ? onClose() : save.mutate())} loading={save.isPending} disabled={unchanged && !justCreated}>
+            <Button onClick={() => (unchanged ? onClose() : confirmAndSave())} loading={save.isPending} disabled={unchanged && !justCreated}>
               {unchanged && justCreated ? "Done" : "Save"}
             </Button>
           </>
@@ -203,7 +226,7 @@ export function CompanyHrSheet({ company, justCreated = false, onClose }) {
                   {!shown.length && <li className="px-3 py-4 text-sm text-muted">No HR accounts match.</li>}
                 </ul>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[13px] text-muted">
+                  <p className="text-[0.8125rem] text-muted">
                     {selected.length === 0 ? "No one selected yet." : `${selected.length} selected`}
                   </p>
                   <Button variant="ghost" size="sm" onClick={() => setMode("new")}>
@@ -214,9 +237,9 @@ export function CompanyHrSheet({ company, justCreated = false, onClose }) {
               </div>
             )
           ) : (
-            <form id="new-hr-form" onSubmit={handleSubmit((v) => create.mutate(v))} noValidate className="flex flex-col gap-5">
+            <form id="new-hr-form" onSubmit={handleSubmit(confirmAndCreate)} noValidate className="flex flex-col gap-5">
               {accounts.length === 0 && all.isSuccess && (
-                <p className="flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-[13px] text-accent">
+                <p className="flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-[0.8125rem] text-accent">
                   <Users className="size-4 shrink-0" aria-hidden />
                   There are no HR accounts yet, so create the first one.
                 </p>
@@ -235,7 +258,7 @@ export function CompanyHrSheet({ company, justCreated = false, onClose }) {
               <Field label="Starting password" required hint={PASSWORD_HINT} error={formState.errors.password?.message}>
                 {(a) => <PasswordWithGenerate fieldProps={a} register={register} setValue={setValue} getValues={getValues} />}
               </Field>
-              <p className="text-[13px] text-muted">They'll manage {company.name}. You can share them with more companies later.</p>
+              <p className="text-[0.8125rem] text-muted">They'll manage {company.name}. You can share them with more companies later.</p>
             </form>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Circle, Download, Eye, FileText, Image as ImageIcon, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { docCategoriesFor, formatBytes, labelOf, requiredDocuments } from "@/lib/employees";
 import { countryName } from "@/lib/countries";
 import { cn } from "@/lib/cn";
+import { officeOf } from "@/lib/offices";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Select } from "@/components/ui/FormFields";
 import { ErrorState, PageLoader } from "@/components/ui/States";
@@ -15,6 +17,9 @@ const ACCEPT = ".pdf,.docx,.jpg,.jpeg,.png,.webp";
 const MAX_MB = 10;
 
 export function DocumentsTab({ employee }) {
+  const { company } = useOutletContext() ?? {};
+  const office = officeOf(company);
+  const local = employee.nationality === office.code;
   const base = `/companies/${employee.company_id}/employees/${employee.id}/documents`;
   const qc = useQueryClient();
   const inputRef = useRef(null);
@@ -62,7 +67,7 @@ export function DocumentsTab({ employee }) {
 
   const rows = docs.data?.data ?? [];
   const have = new Set(rows.map((d) => d.category));
-  const required = requiredDocuments(employee.nationality);
+  const required = requiredDocuments(employee.nationality, office.code);
   const missing = required.filter((c) => !have.has(c)).length;
 
   const uploadFor = (cat) => {
@@ -77,7 +82,9 @@ export function DocumentsTab({ employee }) {
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
           <h2 className="text-sm font-semibold">
             Required documents
-            {employee.nationality && <span className="font-normal text-muted"> · {countryName(employee.nationality)} national in the UAE</span>}
+            {employee.nationality && (
+              <span className="font-normal text-muted"> · {local ? `Local employee in ${office.short}` : `${countryName(employee.nationality)} national working in ${office.short}`}</span>
+            )}
           </h2>
           {!docs.isPending && (
             <span className={missing ? "text-xs font-medium text-warn" : "text-xs font-medium text-ok"}>
@@ -92,7 +99,7 @@ export function DocumentsTab({ employee }) {
             return (
               <li key={cat} className="flex items-center gap-2.5 border-b border-line px-5 py-3 sm:border-r sm:[&:nth-child(2n)]:border-r-0 lg:[&:nth-child(2n)]:border-r lg:[&:nth-child(3n)]:border-r-0">
                 {done ? <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden /> : <Circle className="size-4 shrink-0 text-faint" aria-hidden />}
-                <span className={cn("flex-1 text-[13px]", done ? "text-ink" : "text-muted")}>{labelOf(categories, cat)}</span>
+                <span className={cn("flex-1 text-[0.8125rem]", done ? "text-ink" : "text-muted")}>{labelOf(categories, cat)}</span>
                 {!done && (
                   <button type="button" onClick={() => uploadFor(cat)} className="text-xs font-medium text-accent hover:underline">
                     Upload
@@ -107,7 +114,7 @@ export function DocumentsTab({ employee }) {
       <section className="rounded-xl border border-line bg-surface p-5 shadow-card">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
           <div className="sm:w-60">
-            <label htmlFor="doc-category" className="mb-1.5 block text-[13px] font-medium text-muted">
+            <label htmlFor="doc-category" className="mb-1.5 block text-[0.8125rem] font-medium text-muted">
               Document type
             </label>
             <Select id="doc-category" value={category} onChange={(e) => setCategory(e.target.value)} options={categories} placeholder="Select type" />
@@ -159,7 +166,7 @@ export function DocumentsTab({ employee }) {
         ) : docs.isError ? (
           <ErrorState error={docs.error} onRetry={docs.refetch} />
         ) : rows.length === 0 ? (
-          <p className="px-5 py-10 text-center text-[13px] text-muted">No documents yet. Start with the passport, visa and Emirates ID.</p>
+          <p className="px-5 py-10 text-center text-[0.8125rem] text-muted">No documents yet. Start with the ones in the list above.</p>
         ) : (
           <ul className="divide-y divide-line">
             {rows.map((d) => {
@@ -171,7 +178,7 @@ export function DocumentsTab({ employee }) {
                     {d.mime_type.startsWith("image/") ? <ImageIcon className="size-4" /> : <FileText className="size-4" />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium">{d.title}</p>
+                    <p className="truncate text-[0.8125rem] font-medium">{d.title}</p>
                     <p className="truncate text-xs text-muted">
                       {labelOf(categories, d.category)} · {formatBytes(d.size_bytes)} · {formatDate(d.created_at)}
                       {d.uploaded_by_name ? ` · ${d.uploaded_by_name}` : ""}

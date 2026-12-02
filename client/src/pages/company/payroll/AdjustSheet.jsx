@@ -4,7 +4,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { days, money, monthLabel } from "@/lib/attendance";
+import { amount, days, money, monthLabel } from "@/lib/attendance";
 import { Button } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Field, Input } from "@/components/ui/Field";
@@ -18,7 +18,7 @@ const SUGGEST = {
 
 function Row({ label, value, tone, strong }) {
   return (
-    <div className={cn("flex items-baseline justify-between gap-4 py-1.5 text-sm", strong && "border-t border-line pt-3 text-[15px] font-bold")}>
+    <div className={cn("flex items-baseline justify-between gap-4 py-1.5 text-sm", strong && "border-t border-line pt-3 text-[0.9375rem] font-bold")}>
       <span className={strong ? "text-ink" : "text-muted"}>{label}</span>
       <span className={cn("tabular-nums", tone)}>{value}</span>
     </div>
@@ -26,7 +26,7 @@ function Row({ label, value, tone, strong }) {
 }
 
 /** One person's month: how the pay was worked out, plus extra pay and deductions. */
-export function AdjustSheet({ item, month, companyId, readOnly, adjustments, onClose }) {
+export function AdjustSheet({ item, month, calendar = "ad", companyId, readOnly, adjustments, onClose }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const [form, setForm] = useState({ kind: "addition", label: "", amount: "" });
@@ -73,7 +73,7 @@ export function AdjustSheet({ item, month, companyId, readOnly, adjustments, onC
       open={open}
       onClose={onClose}
       title={item.full_name}
-      description={`Pay for ${monthLabel(month)}${readOnly ? " · finalised" : ""}`}
+      description={`Pay for ${monthLabel(month, calendar)}${readOnly ? " · finalised" : ""}`}
       footer={
         <Button variant="secondary" onClick={onClose}>
           Done
@@ -83,7 +83,7 @@ export function AdjustSheet({ item, month, companyId, readOnly, adjustments, onC
       <div className="flex flex-col gap-6">
         <section className="rounded-xl border border-line bg-paper/50 px-4 py-3">
           <Row label="Monthly salary" value={money(live.monthly_salary, c)} />
-          {partMonth && <Row label={`Employed ${live.employed_days} of ${live.days_in_month} days`} value={`× ${money(live.day_rate)} a day`} tone="text-info" />}
+          {partMonth && <Row label={`Employed ${live.employed_days} of ${live.days_in_month} days`} value={`× ${amount(live.day_rate, c)} a day`} tone="text-info" />}
           {live.unpaid_days > 0 && (
             <Row
               label={`Unpaid days: ${days(live.unpaid_days)} (${[
@@ -93,13 +93,13 @@ export function AdjustSheet({ item, month, companyId, readOnly, adjustments, onC
               ]
                 .filter(Boolean)
                 .join(", ")})`}
-              value={`−${money(live.day_rate * live.unpaid_days)}`}
+              value={`−${amount(live.day_rate * live.unpaid_days, c)}`}
               tone="text-danger"
             />
           )}
           <Row label="Salary earned" value={money(live.earned_salary, c)} />
-          <Row label="Extra pay" value={`+${money(live.additions)}`} tone={live.additions ? "text-ok" : "text-faint"} />
-          <Row label="Deductions" value={`−${money(live.deductions)}`} tone={live.deductions ? "text-danger" : "text-faint"} />
+          <Row label="Extra pay" value={`+${amount(live.additions, c)}`} tone={live.additions ? "text-ok" : "text-faint"} />
+          <Row label="Deductions" value={`−${amount(live.deductions, c)}`} tone={live.deductions ? "text-danger" : "text-faint"} />
           <Row label="Net pay" value={money(live.net_pay, c)} tone={live.net_pay < 0 ? "text-danger" : "text-accent"} strong />
         </section>
 
@@ -117,7 +117,7 @@ export function AdjustSheet({ item, month, companyId, readOnly, adjustments, onC
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.label}</span>
                   <span className={cn("text-sm font-semibold tabular-nums", a.kind === "addition" ? "text-ok" : "text-danger")}>
                     {a.kind === "addition" ? "+" : "−"}
-                    {money(a.amount)}
+                    {amount(a.amount, c)}
                   </span>
                   {!readOnly && (
                     <button type="button" onClick={() => onRemove(a)} className="cursor-pointer rounded-md p-1.5 text-faint hover:bg-danger-soft hover:text-danger" aria-label={`Remove ${a.label}`}>

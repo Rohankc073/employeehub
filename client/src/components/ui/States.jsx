@@ -16,7 +16,7 @@ export function ErrorState({ error, onRetry }) {
       <span className="flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-5" aria-hidden />
       </span>
-      <p className="text-[15px] text-ink">{error?.message || "This page couldn't load."}</p>
+      <p className="text-[0.9375rem] text-ink">{error?.message || "This page couldn't load."}</p>
       {error?.requestId && <p className="font-mono text-xs text-faint">Ref {error.requestId}</p>}
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
@@ -35,7 +35,7 @@ export function EmptyState({ icon: Icon, title, children, action }) {
           <Icon className="size-5" aria-hidden />
         </span>
       )}
-      <p className="text-[15px] font-semibold text-ink">{title}</p>
+      <p className="text-[0.9375rem] font-semibold text-ink">{title}</p>
       {children && <p className="max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>

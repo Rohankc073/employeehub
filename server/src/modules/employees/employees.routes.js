@@ -5,9 +5,10 @@ const { validate, numericParam } = require("../../lib/validate");
 const { listQuerySchema, likeTerm, pageMeta } = require("../../lib/pagination");
 const { audit, diff } = require("../../lib/audit");
 const { decrypt } = require("../../lib/crypto");
-const { badRequest } = require("../../lib/errors");
+const { badRequest, notFound } = require("../../lib/errors");
 const { createEmployeeSchema, updateEmployeeSchema, convertSchema } = require("./employees.schemas");
 const svc = require("./employees.service");
+const storage = require("../../lib/storage");
 
 const router = express.Router({ mergeParams: true });
 router.param("employeeId", numericParam);
@@ -134,7 +135,7 @@ router.post("/:employeeId/convert", validate(convertSchema), async (req, res) =>
 
   await withTransaction(async (conn) => {
     const [[row]] = await conn.query("SELECT status, full_name FROM employees WHERE id = ? AND company_id = ? FOR UPDATE", [employeeId, companyId]);
-    if (!row) throw badRequest("Candidate not found.");
+    if (!row) throw notFound("Candidate");
     if (row.status !== "candidate") throw badRequest("Only candidates can be converted to employees.");
 
     let code = employee_code;
@@ -165,6 +166,28 @@ router.post("/:employeeId/not-joined", validate(z.object({ reason: z.string().tr
   );
   await audit(req, { action: "not_joined", entityType: "candidate", entityId: employeeId, companyId, summary: before.full_name });
   res.json({ data: svc.serialize(await svc.findEmployee(companyId, employeeId)) });
+});
+
+// Delete a candidate who never started (still a candidate, or marked "did not join").
+// People who have worked here are never deleted: their attendance, pay and exit stay on record.
+router.delete("/:employeeId", async (req, res) => {
+  const companyId = Number(req.params.companyId);
+  const employeeId = Number(req.params.employeeId);
+  const files = await withTransaction(async (conn) => {
+    const [[row]] = await conn.query("SELECT id, full_name, status FROM employees WHERE id = ? AND company_id = ? FOR UPDATE", [employeeId, companyId]);
+    if (!row) throw notFound("Employee");
+    if (!["candidate", "not_joined"].includes(row.status))
+      throw badRequest("Only candidates can be deleted. Someone who has joined stays on record; use Start exit when they leave.");
+    const [[held]] = await conn.query("SELECT COUNT(*) AS n FROM asset_assignments WHERE employee_id = ?", [employeeId]);
+    if (Number(held.n)) throw badRequest("This candidate has assets on record. Remove those first.");
+    const [docs] = await conn.query("SELECT storage_key FROM employee_documents WHERE employee_id = ?", [employeeId]);
+    await conn.query("DELETE FROM employees WHERE id = ? AND company_id = ?", [employeeId, companyId]);
+    await audit(req, { action: "delete", entityType: "candidate", entityId: employeeId, companyId, summary: `${row.full_name} (${row.status === "candidate" ? "candidate" : "did not join"}) deleted` }, conn);
+    return docs.map((d) => d.storage_key);
+  });
+  // Their uploaded files go too, once the record is gone.
+  await Promise.all(files.map((k) => storage.remove(k).catch(() => {})));
+  res.status(204).end();
 });
 
 /** Full home-country ID number. Every view is recorded in the audit log. */

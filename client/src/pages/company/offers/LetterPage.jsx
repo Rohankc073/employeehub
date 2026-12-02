@@ -131,7 +131,7 @@ export default function LetterPage() {
 
   return (
     <div>
-      <Link to={companyPath(company.id, "offer-letters")} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-accent">
+      <Link to={companyPath(company.id, "offer-letters")} className="mb-4 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted hover:text-accent">
         <ChevronLeft className="size-4" aria-hidden />
         Offer letters
       </Link>
@@ -142,7 +142,7 @@ export default function LetterPage() {
             <h1 className="truncate text-xl font-semibold">{letter.title}</h1>
             {issued ? <Badge tone="ok">Issued {formatDate(letter.issued_at)}</Badge> : <Badge tone="warn">Draft</Badge>}
           </div>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 text-[0.8125rem] text-muted">
             For{" "}
             <Link to={companyPath(company.id, `employees/${letter.employee_id}?tab=documents`)} className="font-medium text-ink hover:text-accent">
               {letter.employee.full_name}
@@ -203,7 +203,7 @@ export default function LetterPage() {
       </div>
 
       {issued && (
-        <div className="mb-5 flex items-center gap-3 rounded-lg border border-ok/20 bg-ok-soft px-5 py-3 text-[13px] text-ok">
+        <div className="mb-5 flex items-center gap-3 rounded-lg border border-ok/20 bg-ok-soft px-5 py-3 text-[0.8125rem] text-ok">
           <CheckCircle2 className="size-5 shrink-0" aria-hidden />
           <p className="flex-1">
             Issued and saved to {letter.employee.full_name}'s Documents as their offer letter. Issued letters can't be changed; start a new letter for a revised offer.
@@ -211,7 +211,7 @@ export default function LetterPage() {
         </div>
       )}
       {hand && !editingFull && (
-        <div className="mb-5 flex flex-col gap-2 rounded-lg border border-info/20 bg-info-soft px-5 py-3 text-[13px] text-info sm:flex-row sm:items-center">
+        <div className="mb-5 flex flex-col gap-2 rounded-lg border border-info/20 bg-info-soft px-5 py-3 text-[0.8125rem] text-info sm:flex-row sm:items-center">
           <PencilLine className="size-4 shrink-0" aria-hidden />
           <p className="flex-1">This letter was edited by hand, so the fields on the left no longer change it.</p>
           <button type="button" onClick={() => setConfirmReset(true)} className="inline-flex items-center gap-1 font-medium hover:underline">
@@ -232,7 +232,7 @@ export default function LetterPage() {
                 <p className="mt-0.5 text-xs text-muted">Filled from {letter.employee.full_name}'s profile where possible.</p>
               </header>
               {letter.fields.length === 0 ? (
-                <p className="px-4 py-6 text-center text-[13px] text-muted">This template has no fields.</p>
+                <p className="px-4 py-6 text-center text-[0.8125rem] text-muted">This template has no fields.</p>
               ) : (
                 <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto px-4 py-4">
                   {typed.map((f) => (
@@ -253,14 +253,14 @@ export default function LetterPage() {
                   ))}
                   {calculated.length > 0 && (
                     <div className="rounded-lg bg-paper px-3 py-3">
-                      <p className="mb-2 text-[11px] font-semibold tracking-wider text-faint uppercase">Worked out for you</p>
+                      <p className="mb-2 text-[0.6875rem] font-semibold tracking-wider text-faint uppercase">Worked out for you</p>
                       <dl className="flex flex-col gap-2">
                         {calculated.map((f) => (
                           <div key={f.key}>
                             <dt className="text-xs text-muted">
                               {f.label} <span className="text-faint">· {describeFormula(f.formula, letter.fields)}</span>
                             </dt>
-                            <dd className="text-[13px] font-medium">{formatFieldValue(f, computed[f.key]) ?? "—"}</dd>
+                            <dd className="text-[0.8125rem] font-medium">{formatFieldValue(f, computed[f.key]) ?? "—"}</dd>
                           </div>
                         ))}
                       </dl>

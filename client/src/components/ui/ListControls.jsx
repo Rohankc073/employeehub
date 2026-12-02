@@ -45,7 +45,7 @@ export function Segmented({ value, onChange, options, label }) {
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-md px-3 text-[13px] font-medium transition-all",
+            "rounded-md px-3 text-[0.8125rem] font-medium transition-all",
             value === o.value ? "bg-surface font-semibold text-ink shadow-sm ring-1 ring-line" : "text-muted hover:text-ink"
           )}
         >

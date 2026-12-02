@@ -20,11 +20,11 @@ export function AssetIcon({ type, size = "md" }) {
   const Icon = t.icon;
   return (
     <span
-      className={cn("flex shrink-0 items-center justify-center rounded-lg", size === "lg" ? "size-14" : size === "sm" ? "size-7" : "size-9")}
-      style={{ backgroundColor: `${t.color}14`, color: t.color }}
+      className={cn("flex shrink-0 items-center justify-center ring-1 ring-inset", size === "lg" ? "size-14 rounded-2xl" : size === "sm" ? "size-7 rounded-md" : "size-10 rounded-xl")}
+      style={{ backgroundImage: `linear-gradient(135deg, ${t.color}10, ${t.color}24)`, color: t.color, "--tw-ring-color": `${t.color}30` }}
       aria-hidden
     >
-      <Icon className={size === "lg" ? "size-7" : size === "sm" ? "size-4" : "size-[18px]"} />
+      <Icon className={size === "lg" ? "size-8" : size === "sm" ? "size-[1.125rem]" : "size-6"} />
     </span>
   );
 }
@@ -102,11 +102,17 @@ function TypePicker({ value, onChange, disabled }) {
             disabled={disabled && !on}
             onClick={() => onChange(t.value)}
             className={cn(
-              "flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs font-medium transition-colors disabled:opacity-40",
-              on ? "border-accent bg-accent-soft text-accent" : "border-line-strong text-muted hover:border-accent/50 hover:text-ink"
+              "flex cursor-pointer flex-col items-center gap-2 rounded-xl border px-2 py-3 text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-40",
+              on ? "border-transparent bg-surface text-ink shadow-card ring-2" : "border-line-strong text-muted hover:border-line-strong hover:bg-paper hover:text-ink"
             )}
+            style={on ? { "--tw-ring-color": t.color } : undefined}
           >
-            <Icon className="size-5" aria-hidden />
+            <span
+              className="flex size-10 items-center justify-center rounded-xl ring-1 ring-inset"
+              style={{ backgroundImage: `linear-gradient(135deg, ${t.color}10, ${t.color}24)`, color: t.color, "--tw-ring-color": `${t.color}30` }}
+            >
+              <Icon className="size-6" aria-hidden />
+            </span>
             {t.label}
           </button>
         );
@@ -406,7 +412,7 @@ export function ReturnSheet({ open, onClose, companyId, asset }) {
       <div className="mb-6 flex items-center gap-3 rounded-lg bg-paper px-4 py-3">
         <AssetIcon type={asset.type} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium">{assetName(asset)}</p>
+          <p className="truncate text-[0.8125rem] font-medium">{assetName(asset)}</p>
           <p className="truncate text-xs text-muted">from {asset.assigned_to_name}</p>
         </div>
         {asset.assigned_to_name && <Avatar name={asset.assigned_to_name} size="sm" />}

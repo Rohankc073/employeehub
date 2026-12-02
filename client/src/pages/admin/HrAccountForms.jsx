@@ -7,10 +7,13 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { applyServerErrors, zodResolver } from "@/lib/form";
 import { cn } from "@/lib/cn";
+import { copyText } from "@/lib/clipboard";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, PasswordInput } from "@/components/ui/Field";
 import { Sheet } from "@/components/ui/Sheet";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { accessConfirmOptions } from "./accessConfirm";
 
 export const password = z
   .string()
@@ -48,10 +51,11 @@ export function PasswordWithGenerate({ fieldProps, register, setValue, getValues
       <Button
         type="button"
         variant="secondary"
-        onClick={() => {
+        onClick={async (e) => {
           const v = getValues("password");
-          if (!v) return;
-          navigator.clipboard?.writeText(v).then(() => toast.success("Password copied"));
+          if (!v) return toast.info("Type or generate a password first.");
+          if (await copyText(v, e.currentTarget.parentElement)) toast.success("Password copied");
+          else toast.error("Couldn't copy. Show the password with the eye button and copy it yourself.");
         }}
         aria-label="Copy password"
         title="Copy"
@@ -90,13 +94,13 @@ function CompanyPicker({ value, onChange, error }) {
               />
               <span className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: c.color }} aria-hidden />
               <span className="flex-1 truncate">{c.name}</span>
-              <span className="font-mono text-[11px] text-faint">{c.code}</span>
+              <span className="font-mono text-[0.6875rem] text-faint">{c.code}</span>
             </label>
           );
         })}
         {!shown.length && <p className="px-3 py-3 text-sm text-muted">No companies match.</p>}
       </div>
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         {value.length === 0 ? "No companies selected. The account can sign in but sees no records." : `${value.length} selected`}
       </p>
     </div>
@@ -143,6 +147,19 @@ export function HrAccountForm({ open, account, onClose }) {
     },
   });
 
+  // Confirm before this account gains or loses any company.
+  const { companies } = useAuth();
+  const confirm = useConfirm();
+  const submit = async (values) => {
+    const nameOf = (id) => companies.find((c) => c.id === id)?.name ?? "a company";
+    const before = isEdit ? account.companies.map((c) => c.id) : [];
+    const who = values.name.trim();
+    const added = values.companyIds.filter((id) => !before.includes(id)).map((id) => ({ who, where: nameOf(id) }));
+    const removed = before.filter((id) => !values.companyIds.includes(id)).map((id) => ({ who, where: nameOf(id) }));
+    if ((added.length || removed.length) && !(await confirm(accessConfirmOptions({ added, removed })))) return;
+    save.mutate(values);
+  };
+
   return (
     <Sheet
       open={open}
@@ -160,7 +177,7 @@ export function HrAccountForm({ open, account, onClose }) {
         </>
       }
     >
-      <form id="hr-form" onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="flex flex-col gap-5">
+      <form id="hr-form" onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-5">
         <Field label="Full name" required error={errors.name?.message}>
           {(a) => <Input {...a} autoFocus {...register("name")} />}
         </Field>
@@ -180,7 +197,7 @@ export function HrAccountForm({ open, account, onClose }) {
         )}
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">Companies this person manages</span>
+          <span className="text-[0.8125rem] font-medium">Companies this person manages</span>
           <Controller control={control} name="companyIds" render={({ field }) => <CompanyPicker value={field.value ?? []} onChange={field.onChange} />} />
         </div>
       </form>

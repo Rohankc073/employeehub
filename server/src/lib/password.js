@@ -14,7 +14,27 @@ const passwordSchema = z
   .refine((v) => /[a-z]/.test(v) && /[A-Z]/.test(v), "Use both upper and lower case letters.")
   .refine((v) => /\d/.test(v), "Include at least one number.");
 
-const hashPassword = (plain) => bcrypt.hash(plain, ROUNDS);
-const verifyPassword = (plain, hash) => bcrypt.compare(plain, hash || DUMMY_HASH);
+// bcrypt runs on Node's small background thread pool, which gzip and session ids also use.
+// When many people sign in at once, unlimited bcrypt jobs would fill every thread and stall
+// all other requests behind them. So at most (pool size - 2) password checks run at a time;
+// extra sign-ins wait their turn and everything else stays quick.
+const THREADS = Number(process.env.UV_THREADPOOL_SIZE) || 4;
+const MAX_AT_ONCE = Math.max(1, THREADS - 2);
+let running = 0;
+const waiting = [];
+
+async function limited(job) {
+  if (running >= MAX_AT_ONCE) await new Promise((resolve) => waiting.push(resolve));
+  running++;
+  try {
+    return await job();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
+}
+
+const hashPassword = (plain) => limited(() => bcrypt.hash(plain, ROUNDS));
+const verifyPassword = (plain, hash) => limited(() => bcrypt.compare(plain, hash || DUMMY_HASH));
 
 module.exports = { hashPassword, verifyPassword, passwordSchema };

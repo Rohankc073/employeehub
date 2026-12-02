@@ -1,6 +1,6 @@
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { resetDb, createUser, signIn, createApp, pool, PASSWORD } = require("./helpers");
+const { resetDb, createUser, signIn, createApp, pool, PASSWORD, getWorkbook, getPdf, sheetRows } = require("./helpers");
 
 // February 2026: 28 days, Sundays are the 1st, 8th, 15th and 22nd (the company's weekly off).
 const MONTH = "2026-02";
@@ -46,6 +46,7 @@ before(async () => {
 });
 
 after(async () => {
+  await require("../src/modules/offers/pdf").closeBrowser(); // the PDF tests start Chrome
   await app.locals.sessionStore.close();
   await pool.end();
 });
@@ -204,18 +205,154 @@ test("payslips and the CSV export", async () => {
   assert.deepEqual(slip.body.data.adjustments.map((a) => a.label), ["Bonus"]);
   await hr.agent.get(pay(`/${MONTH}/payslips/${candidate.id}`)).expect(404);
 
-  const csv = await hr.agent.get(pay(`/${MONTH}/export.csv`));
-  assert.equal(csv.status, 200);
-  assert.match(csv.headers["content-type"], /text\/csv/);
-  assert.match(csv.headers["content-disposition"], /payroll-2026-02\.csv/);
-  const lines = csv.text.replace(/^﻿/, "").trim().split("\r\n");
-  assert.match(lines[0], /^Employee code,Name,/);
-  assert.equal(lines.length, 5);
+  const { res: xl, wb } = await getWorkbook(hr.agent, pay(`/${MONTH}/export.xlsx`));
+  assert.equal(xl.status, 200);
+  assert.match(xl.headers["content-type"], /spreadsheetml/);
+  assert.match(xl.headers["content-disposition"], /filename="Payroll_Acme_February_2026\.xlsx"/);
+  const ws = wb.getWorksheet("Payroll");
+  const rows = sheetRows(ws);
+  // A heading: the company, then which month's payroll it is.
+  assert.equal(rows[1][0], "Acme");
+  assert.equal(rows[2][0], "Payroll for February 2026");
+  assert.ok(ws.getCell("A1").isMerged, "the company name runs across the top");
+  // The table starts on row 4.
+  const head = rows[4];
+  assert.equal(head[0], "Employee code");
+  const NET = head.indexOf("Net pay");
+  const SALARY = head.indexOf("Monthly salary");
+  assert.ok(NET > 0 && SALARY > 0);
+  const people = rows.slice(5, 9);
+  assert.equal(people.length, 4);
+  assert.equal((rows[9] ?? []).filter((v) => v != null).length, 0); // blank row before the total
+  const total = rows[10];
+  assert.equal(total[0], "TOTAL");
+  assert.equal(total[1], "4 employees");
+  const sum = people.reduce((a, r) => a + Number(r[NET]), 0);
+  assert.equal(total[NET], Math.round(sum * 100) / 100);
+
+  // The currency is shown in front of every amount, so no separate Currency column is visible.
+  assert.match(ws.getRow(5).getCell(SALARY + 1).numFmt, /^"AED "#,##0\.00/);
+  assert.match(ws.getRow(10).getCell(NET + 1).numFmt, /^"AED "/);
+  const curCol = ws.getColumn(head.indexOf("Currency") + 1);
+  assert.equal(curCol.hidden, true);
+  // The total is a live formula over the rows above, so edits in Excel keep it right.
+  const cur = curCol.letter;
+  const net = ws.getColumn(NET + 1).letter;
+  assert.equal(ws.getRow(10).getCell(NET + 1).value.formula, `SUMIF($${cur}$5:$${cur}$8,"AED",${net}5:${net}8)`);
+
+  // Only the salary column has a filter button; the filter still covers the whole table, so
+  // sorting by salary keeps each row together.
+  const JSZip = require("jszip");
+  const xml = await (await JSZip.loadAsync(xl.body)).file("xl/worksheets/sheet1.xml").async("string");
+  const filter = xml.match(/<autoFilter[^>]*?(\/>|>[\s\S]*?<\/autoFilter>)/)[0];
+  assert.match(filter, new RegExp(`ref="A4:${cur}8"`));
+  const hidden = [...filter.matchAll(/<filterColumn colId="(\d+)" hiddenButton="1"\/>/g)].map((m) => Number(m[1]));
+  assert.deepEqual(hidden, head.map((_, i) => i).filter((i) => i !== SALARY));
+
+  assert.equal(ws.views[0].state, "frozen");
+  assert.equal(ws.views[0].ySplit, 4);
+  assert.equal(wb.worksheets.length, 1);
+});
+
+test("the payroll as a PDF: company, month, everyone's pay and the totals", async () => {
+  const p = (await hr.agent.get(pay(`/${MONTH}`))).body.data;
+  const { res, text, pages } = await getPdf(hr.agent, pay(`/${MONTH}/export.pdf`));
+  assert.equal(res.status, 200, res.text);
+  assert.match(res.headers["content-type"], /application\/pdf/);
+  assert.match(res.headers["content-disposition"], /filename="Payroll_Acme_February_2026\.pdf"/);
+  assert.equal(res.headers["cache-control"], "no-store");
+  assert.equal(res.body.subarray(0, 5).toString(), "%PDF-");
+  assert.ok(pages >= 1);
+
+  assert.match(text, /Acme/);
+  assert.match(text, /Payroll\s+February 2026/);
+  assert.match(text, /Finalised/);
+  for (const i of p.items) assert.match(text, new RegExp(i.full_name), `${i.full_name} is missing`);
+  // Money shows its currency in front, with two decimals.
+  const money = (n) => `AED ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const aed = p.totals.by_currency.find((t) => t.currency === "AED");
+  assert.ok(text.includes(money(aed.net)), `net total ${money(aed.net)} is missing`);
+  assert.ok(text.includes(money(p.items[0].net_pay)));
+  // Room to sign it off.
+  assert.match(text, /Prepared by/);
+  assert.match(text, /Approved by/);
+});
+
+test("a big payroll runs onto more pages, with the headings repeated", async () => {
+  const { pdfPayrollHtml } = require("../src/modules/payroll/payrollPdf");
+  const item = (n) => ({ employee_code: `ACME-${n}`, full_name: `Person ${n}`, designation: "Clerk", department: "Ops", monthly_salary: 3000, currency: "AED", days_so_far: 28, present_days: 20, paid_leave_days: 0, sick_leave_days: 0, absent_days: 0, unpaid_leave_days: 0, half_days: 0, unmarked_days: 0, unpaid_days: 0, earned_salary: 3000, additions: 0, deductions: 0, net_pay: 3000 });
+  const items = Array.from({ length: 60 }, (_, i) => item(i + 1));
+  const html = pdfPayrollHtml({
+    company: { name: "Acme", color: "#0F6E66" },
+    m: { label: "February 2026" },
+    p: { status: "draft", items, totals: { by_currency: [{ currency: "AED", employees: 60, salaries: 180000, earned: 180000, additions: 0, deductions: 0, absence_deductions: 0, net: 180000 }], employees: 60 } },
+  });
+  // The column headings are a table header, which Chrome repeats at the top of every page.
+  assert.match(html, /<thead>[\s\S]*Net pay[\s\S]*<\/thead>/);
+  assert.match(html, /Draft/);
+  // Names are escaped, so a name can't add markup to the document.
+  const evil = pdfPayrollHtml({
+    company: { name: "<b>Acme</b>", color: "#0F6E66" },
+    m: { label: "February 2026" },
+    p: { status: "draft", items: [{ ...item(1), full_name: "<img src=x onerror=alert(1)>" }], totals: { by_currency: [], employees: 1 } },
+  });
+  assert.doesNotMatch(evil, /<img src=x/);
+  assert.doesNotMatch(evil, /<b>Acme<\/b>/);
 });
 
 test("months that haven't started can't be finalised", async () => {
   const res = await post(hr, pay("/2099-01/finalize"));
   assert.equal(res.status, 400);
+});
+
+test("the running month counts the days so far: days still to come aren't 'not marked' or paid yet, and it can't be finalised", async () => {
+  // A company with no weekly offs, so every day is a working day.
+  const C = (await post(admin, "/api/companies", { name: "Cove", code: "COVE", weekly_off_days: [] })).body.data;
+  const e = (await post(admin, `/api/companies/${C.id}/employees`, { first_name: "Dev", status: "active", joining_date: "2024-01-01", monthly_salary: 3000 })).body.data;
+  const { localNow } = require("../src/lib/offices");
+  const today = localNow("Asia/Dubai").date; // the office's own day
+  const month = today.slice(0, 7);
+
+  const p = (await admin.agent.get(`/api/companies/${C.id}/payroll/${month}`)).body.data;
+  const day = Number(today.slice(8));
+  assert.equal(p.today, today);
+  assert.equal(p.in_progress, true);
+  assert.equal(p.day_of_month, day);
+  const item = p.items.find((i) => i.employee_id === e.id);
+  assert.equal(item.unmarked_days, day); // up to and including today
+  assert.equal(item.upcoming_days, p.days_in_month - day);
+  assert.equal(p.totals.upcoming_days, p.days_in_month - day);
+  assert.equal(p.can_finalize, day === p.days_in_month);
+  // Only the days so far count: pay up to today, the rest is still to come (not "taken off").
+  assert.equal(item.days_so_far, day);
+  const soFar = day >= p.days_in_month ? 3000 : Math.min(3000, 100 * day);
+  assert.equal(item.earned_salary, soFar);
+  assert.equal(item.still_to_come, 3000 - soFar);
+  assert.equal(p.totals.still_to_come, 3000 - soFar);
+  assert.equal(p.totals.absence_deductions, 0);
+
+  // Present, absent and half day can't be marked ahead; leave can, and only counts once the day comes.
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const tomorrow = d.toISOString().slice(0, 10);
+  const ahead = await put(admin, `/api/companies/${C.id}/attendance`, { entries: [{ employee_id: e.id, date: tomorrow, status: "present" }] });
+  assert.equal(ahead.status, 400);
+  assert.match(ahead.body.error.message, /hasn't happened yet/);
+  await put(admin, `/api/companies/${C.id}/attendance`, { entries: [{ employee_id: e.id, date: tomorrow, status: "unpaid_leave" }] }).expect(200);
+  const again = (await admin.agent.get(`/api/companies/${C.id}/payroll/${month}`)).body.data.items.find((i) => i.employee_id === e.id);
+  assert.equal(again.unpaid_days, 0);
+  assert.equal(again.earned_salary, soFar);
+
+  if (!p.can_finalize) {
+    const res = await post(admin, `/api/companies/${C.id}/payroll/${month}/finalize`);
+    assert.equal(res.status, 400);
+    assert.match(res.body.error.message, /isn't over yet\. You can finalise it from its last day/);
+  }
+  // A month that's over is neither running nor blocked.
+  const past = (await admin.agent.get(`/api/companies/${C.id}/payroll/2026-02`)).body.data;
+  assert.equal(past.in_progress, false);
+  assert.equal(past.can_finalize, true);
+  assert.equal(past.totals.upcoming_days, 0);
 });
 
 test("reopening unlocks the month and recalculates with today's salary", async () => {
@@ -236,3 +373,69 @@ test("attendance and payroll changes are audit-logged", async () => {
     assert.ok(actions.has(a), `missing ${a}`);
   }
 });
+
+test("salaries can be paid in AED or INR, and money is totalled per currency", async () => {
+  const bad = await post(hr, `/api/companies/${A.id}/employees`, { first_name: "Zed", status: "active", joining_date: "2024-01-01", monthly_salary: 100, salary_currency: "EUR" });
+  assert.equal(bad.status, 422);
+
+  const res = await post(hr, `/api/companies/${A.id}/employees`, {
+    first_name: "Priya",
+    status: "active",
+    joining_date: "2024-01-01",
+    monthly_salary: 60000,
+    salary_currency: "INR",
+  });
+  assert.equal(res.status, 201, JSON.stringify(res.body));
+  const priya = res.body.data;
+  assert.equal(priya.salary_currency, "INR");
+
+  const MAR = "2026-03";
+  const p = (await hr.agent.get(pay(`/${MAR}`))).body.data;
+  const item = p.items.find((i) => i.employee_id === priya.id);
+  assert.equal(item.currency, "INR");
+  assert.equal(item.net_pay, 60000);
+  assert.deepEqual(p.totals.by_currency.map((t) => t.currency), ["AED", "INR"]);
+  const inr = p.totals.by_currency.find((t) => t.currency === "INR");
+  assert.equal(inr.employees, 1);
+  assert.equal(inr.net, 60000);
+  const aed = p.totals.by_currency.find((t) => t.currency === "AED");
+  assert.equal(aed.net, round(p.items.filter((i) => i.currency === "AED").reduce((t, i) => t + i.net_pay, 0)));
+
+  const { res: xl, wb } = await getWorkbook(hr.agent, pay(`/${MAR}/export.xlsx`));
+  assert.match(xl.headers["content-disposition"], /Payroll_Acme_March_2026_DRAFT\.xlsx/);
+  const rows = sheetRows(wb.getWorksheet("Payroll"));
+  assert.equal(rows[2][0], "Payroll for March 2026 (draft, not finalised yet)");
+  const col = (name) => rows[4].indexOf(name);
+  const totals = rows.filter((r) => r && /^TOTAL/.test(r[0]));
+  assert.deepEqual(
+    totals.map((r) => [r[0], r[1], r[col("Currency")], r[col("Monthly salary")], r[col("Net pay")]]),
+    [
+      ["TOTAL (AED)", `${p.totals.by_currency[0].employees} employees`, "AED", p.totals.by_currency[0].salaries, p.totals.by_currency[0].net],
+      ["TOTAL (INR)", "1 employee", "INR", 60000, 60000],
+    ]
+  );
+
+  // The PDF of a month still open says it's a draft, and totals each currency on its own,
+  // rupees grouped in lakhs.
+  const pdf = await getPdf(hr.agent, pay(`/${MAR}/export.pdf`));
+  assert.equal(pdf.res.status, 200);
+  assert.match(pdf.res.headers["content-disposition"], /Payroll_Acme_March_2026_DRAFT\.pdf/);
+  assert.match(pdf.text, /Draft/);
+  assert.match(pdf.text, /INR 60,000\.00/);
+  assert.ok(pdf.text.includes(`AED ${p.totals.by_currency[0].net.toLocaleString("en-US", { minimumFractionDigits: 2 })}`));
+
+  // Leaving the currency out of an edit keeps it; it can be switched back.
+  const kept = await patch(hr, `/api/companies/${A.id}/employees/${priya.id}`, { monthly_salary: 65000 });
+  assert.equal(kept.body.data.salary_currency, "INR");
+  const back = await patch(hr, `/api/companies/${A.id}/employees/${priya.id}`, { salary_currency: "AED" });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.data.salary_currency, "AED");
+
+  for (const currency of ["USD", "NPR"]) {
+    const r = await patch(hr, `/api/companies/${A.id}/employees/${priya.id}`, { salary_currency: currency });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.data.salary_currency, currency);
+  }
+});
+
+const round = (n) => Math.round(n * 100) / 100;

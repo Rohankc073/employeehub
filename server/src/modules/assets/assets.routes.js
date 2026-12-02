@@ -46,7 +46,7 @@ const assetFields = {
   serial_number: text(80),
   imei: digits(/^\d{15}$/, "IMEI has 15 digits."),
   imei2: digits(/^\d{15}$/, "IMEI has 15 digits."),
-  sim_number: digits(/^\+?\d{7,15}$/, "Enter the mobile number, e.g. +971 50 123 4567."),
+  sim_number: digits(/^\+?\d{7,15}$/, "Enter the mobile number with its country code, e.g. +971 50 123 4567 or +91 98765 43210."),
   sim_provider: text(60),
   sim_iccid: digits(/^\d{18,22}$/, "ICCID has 18–22 digits."),
   id_card_number: text(40),

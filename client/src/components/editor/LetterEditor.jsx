@@ -193,7 +193,7 @@ export function LetterEditor({ html, onChange, fields = [], withFields = true, o
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setInsertOpen((o) => !o)}
-                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-accent hover:bg-accent-soft"
+                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft"
                 aria-haspopup="menu"
                 aria-expanded={insertOpen}
               >
@@ -202,7 +202,7 @@ export function LetterEditor({ html, onChange, fields = [], withFields = true, o
               </button>
               {insertOpen && (
                 <ul role="menu" className="absolute top-full left-0 z-30 mt-1 max-h-72 w-60 overflow-auto rounded-xl border border-line bg-surface p-1 shadow-pop">
-                  {fields.length === 0 && <li className="px-3 py-2 text-[13px] text-muted">No fields yet. Select text and use Make field.</li>}
+                  {fields.length === 0 && <li className="px-3 py-2 text-[0.8125rem] text-muted">No fields yet. Select text and use Make field.</li>}
                   {fields.map((f) => (
                     <li key={f.key}>
                       <button
@@ -213,7 +213,7 @@ export function LetterEditor({ html, onChange, fields = [], withFields = true, o
                           chain().insertContent({ type: "field", attrs: { key: f.key, label: f.label } }).insertContent(" ").run();
                           setInsertOpen(false);
                         }}
-                        className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[13px] hover:bg-paper"
+                        className="flex w-full items-center rounded-md px-2.5 py-1.5 text-left text-[0.8125rem] hover:bg-paper"
                       >
                         <span className="field-chip">{f.label}</span>
                       </button>
@@ -227,7 +227,7 @@ export function LetterEditor({ html, onChange, fields = [], withFields = true, o
               onMouseDown={(e) => e.preventDefault()}
               onClick={makeField}
               disabled={!state.hasSelection}
-              className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-accent hover:bg-accent-soft disabled:text-faint disabled:hover:bg-transparent"
+              className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft disabled:text-faint disabled:hover:bg-transparent"
               title="Select the text that changes per person, then click"
             >
               <WandSparkles className="size-4" aria-hidden />

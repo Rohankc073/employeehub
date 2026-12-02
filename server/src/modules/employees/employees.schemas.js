@@ -1,6 +1,7 @@
 const { z } = require("zod");
 
 const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const SALARY_CURRENCIES = ["AED", "INR", "USD", "NPR"];
 
 // Empty strings from forms become null; everything is trimmed.
 const text = (max) =>
@@ -92,6 +93,11 @@ const employeeFields = {
     .union([z.literal(""), z.null(), z.coerce.number().min(0, "Salary can't be negative.").max(99999999, "That amount is too large.")])
     .optional()
     .transform((v) => (v === "" ? null : v)),
+  // Currency the monthly salary is paid in. "" = leave unchanged (new people default to AED).
+  salary_currency: z
+    .union([z.literal(""), z.enum(SALARY_CURRENCIES, { message: "Pick AED, INR, USD or NPR." })])
+    .optional()
+    .transform((v) => v || undefined),
   // null = follow the company's weekly off
   weekly_off_override: z.array(z.enum(DAYS)).max(6, "At least one working day is needed.").nullish(),
   employee_code: z
@@ -116,4 +122,4 @@ const convertSchema = z.object({
   employee_code: employeeFields.employee_code,
 });
 
-module.exports = { createEmployeeSchema, updateEmployeeSchema, convertSchema, DAYS };
+module.exports = { createEmployeeSchema, updateEmployeeSchema, convertSchema, DAYS, SALARY_CURRENCIES };

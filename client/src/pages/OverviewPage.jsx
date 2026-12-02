@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -7,7 +8,7 @@ import {
   Package,
   Cake,
   CalendarCheck,
-  CalendarClock,
+  CalendarRange,
   ChevronRight,
   FileWarning,
   LogOut,
@@ -26,47 +27,22 @@ import { FEATURES } from "@/lib/features";
 import { EmptyState, ErrorState, PageLoader } from "@/components/ui/States";
 import { useNotifications } from "@/layouts/NotificationsBell";
 import { cn } from "@/lib/cn";
+import { calendarOf } from "@/lib/attendance";
+import { ASSET_TYPES } from "@/lib/assets";
+import { LeaveSheet } from "@/pages/company/attendance/LeaveSheet";
+import { HolidaysPanel, LeavePanel, MonthPanel, Panel, PayrollPanel, TodayPanel } from "./OverviewPanels";
 
-/** Today's attendance progress plus anything HR still has to do for this company. */
-function TodayCard({ company }) {
+/** Things HR still has to do for this company (missing attendance, payroll to finalise). */
+function TodoCard({ company }) {
   const { data } = useNotifications();
   if (!data) return null;
-  const t = data.today[company.id];
-  const items = data.items.filter((i) => i.company_id === company.id);
-  if (!t && !items.length) return null;
-  const marked = t ? t.working - t.missing : 0;
-  const pct = t?.working ? Math.round((marked / t.working) * 100) : 100;
-  const done = t && t.missing === 0;
+  const items = data.items.filter((i) => i.company_id === company.id && i.kind !== "attendance_today");
+  if (!items.length) return null;
   return (
-    <section className="mb-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
-      {t && (
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", done ? "bg-ok-soft text-ok" : "bg-accent-soft text-accent")}>
-              <CalendarCheck className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold">{done ? "Today's attendance is done" : "Today's attendance"}</p>
-              <p className="text-[13px] text-muted">
-                {marked} of {t.working} {t.working === 1 ? "person" : "people"} marked
-              </p>
-              <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-line" aria-hidden>
-                <div className={cn("h-full rounded-full", done ? "bg-ok" : "bg-accent")} style={{ width: `${pct}%` }} />
-              </div>
-            </div>
-          </div>
-          {!done && (
-            <Link
-              to={companyPath(company.id, "attendance")}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/25 hover:bg-accent-hover"
-            >
-              Mark attendance
-            </Link>
-          )}
-        </div>
-      )}
-      {items.filter((i) => i.kind !== "attendance_today").map((i) => (
-        <Link key={i.id} to={i.link} className="flex items-center gap-3 border-t border-line px-5 py-3 text-sm hover:bg-paper">
+    <section className="mb-5 overflow-hidden rounded-xl border border-warn/25 bg-surface shadow-card">
+      <p className="border-b border-line bg-warn-soft/40 px-5 py-2 text-[0.6875rem] font-semibold tracking-wide text-warn uppercase">To do</p>
+      {items.map((i, n) => (
+        <Link key={i.id} to={i.link} className={cn("flex items-center gap-3 px-5 py-3 text-sm hover:bg-paper", n > 0 && "border-t border-line")}>
           <span className={cn("size-2 shrink-0 rounded-full", i.tone === "danger" ? "bg-danger" : "bg-info")} />
           <span className="min-w-0 flex-1">
             <span className="font-semibold text-ink">{i.title}</span> <span className="text-muted">· {i.body}</span>
@@ -82,22 +58,28 @@ function greeting(h) {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-function Stat({ icon: Icon, label, value, to, tone, hint }) {
+function Stat({ icon: Icon, label, value, to, tone, hint, onClick }) {
   const body = (
     <div className="group relative flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-4 shadow-card sm:gap-4 sm:p-5 transition-all hover:-translate-y-px hover:shadow-pop">
       <div className="flex items-center justify-between">
         <span className="flex size-10 items-center justify-center rounded-xl" style={{ backgroundColor: `${tone}14`, color: tone }}>
           <Icon className="size-5" aria-hidden />
         </span>
-        {to && <ArrowUpRight className="size-4 text-faint transition-colors group-hover:text-accent" aria-hidden />}
+        {(to || onClick) && <ArrowUpRight className="size-4 text-faint transition-colors group-hover:text-accent" aria-hidden />}
       </div>
       <div>
         <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
-        <p className="mt-2 text-[13px] font-medium text-muted">{label}</p>
+        <p className="mt-2 text-[0.8125rem] font-medium text-muted">{label}</p>
         {hint && <p className="mt-0.5 hidden text-xs text-faint sm:block">{hint}</p>}
       </div>
     </div>
   );
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} className="block w-full cursor-pointer rounded-xl text-left">
+        {body}
+      </button>
+    );
   return to ? (
     <Link to={to} className="block rounded-xl">
       {body}
@@ -111,7 +93,7 @@ function QuickAction({ to, icon: Icon, children }) {
   return (
     <Link
       to={to}
-      className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-[13px] sm:gap-2.5 sm:px-3.5 font-medium text-white ring-1 ring-white/15 transition-colors ring-inset hover:bg-white/20"
+      className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-[0.8125rem] sm:gap-2.5 sm:px-3.5 font-medium text-white ring-1 ring-white/15 transition-colors ring-inset hover:bg-white/20"
     >
       <Icon className="size-4 shrink-0 text-nav-active" aria-hidden />
       <span className="truncate">{children}</span>
@@ -119,22 +101,10 @@ function QuickAction({ to, icon: Icon, children }) {
   );
 }
 
-function Panel({ title, children, action }) {
-  return (
-    <section className="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-        <h2 className="min-w-0 truncate text-sm font-semibold">{title}</h2>
-        {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
-      </header>
-      {children}
-    </section>
-  );
-}
-
 function PeopleList({ rows = [], company, empty, meta }) {
   if (!rows.length)
     return (
-      <p className="px-5 py-8 text-center text-[13px] text-muted">{empty}</p>
+      <p className="px-5 py-8 text-center text-[0.8125rem] text-muted">{empty}</p>
     );
   return (
     <ul className="divide-y divide-line">
@@ -146,7 +116,7 @@ function PeopleList({ rows = [], company, empty, meta }) {
           >
             <Avatar name={r.full_name} size="sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-medium">
+              <span className="block truncate text-[0.8125rem] font-medium">
                 {r.full_name}
               </span>
               <span className="block truncate text-xs text-muted">
@@ -166,6 +136,7 @@ export default function OverviewPage() {
   const { company } = useActiveCompany();
   const navigate = useNavigate();
   const now = new Date();
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   const stats = useQuery({
     queryKey: ["stats", company?.id],
@@ -175,7 +146,7 @@ export default function OverviewPage() {
 
   const header = (
     <div className="mb-6 flex flex-col gap-1">
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         {now.toLocaleDateString("en-GB", {
           weekday: "long",
           day: "numeric",
@@ -225,10 +196,10 @@ export default function OverviewPage() {
         <div className="pointer-events-none absolute -right-4 -bottom-28 size-64 rounded-full border border-white/10" aria-hidden />
         <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <p className="text-[13px] text-white/70">
+            <p className="text-[0.8125rem] text-white/70">
               {now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-[1.75rem]">
               {greeting(now.getHours())}, {user.name.split(" ")[0]}
             </h1>
             <p className="mt-1 text-sm text-white/75">
@@ -248,7 +219,7 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      <TodayCard company={company} />
+      <TodoCard company={company} />
 
       {stats.isPending ? (
         <PageLoader label="Loading dashboard" />
@@ -260,25 +231,26 @@ export default function OverviewPage() {
             <Stat
               icon={Users}
               label="Employees"
-              hint="Working here now"
+              hint={s.joined_this_month ? `${s.joined_this_month} joined this month` : "Working here now"}
               value={s.headcount}
               tone="#1E4BD2"
               to={companyPath(company.id, "employees")}
+            />
+            <Stat
+              icon={CalendarRange}
+              label="On leave today"
+              hint={s.upcoming_leave.length ? `${s.upcoming_leave.length} more in the next 30 days` : "Nobody else planned"}
+              value={s.on_leave.length}
+              tone="#0B6AA8"
+              onClick={() => setLeaveOpen(true)}
             />
             <Stat
               icon={UserPlus}
               label="Candidates"
               hint="Offered, not joined yet"
               value={s.candidates}
-              tone="#0B6AA8"
-              to={companyPath(company.id, "candidates")}
-            />
-            <Stat
-              icon={CalendarClock}
-              label="Joined this month"
-              hint={now.toLocaleDateString("en-GB", { month: "long" })}
-              value={s.joined_this_month}
               tone="#138A4A"
+              to={companyPath(company.id, "candidates")}
             />
             <Stat
               icon={LogOut}
@@ -288,6 +260,17 @@ export default function OverviewPage() {
               tone="#B96C00"
               to={companyPath(company.id, "exits")}
             />
+          </div>
+
+          <div className="mt-5 grid items-stretch gap-5 lg:grid-cols-5 2xl:gap-6">
+            <TodayPanel s={s} company={company} className="lg:col-span-3" />
+            <LeavePanel s={s} company={company} onAdd={() => setLeaveOpen(true)} className="lg:col-span-2" />
+          </div>
+
+          <div className="mt-5 grid items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:gap-6">
+            <PayrollPanel s={s} company={company} />
+            <MonthPanel s={s} company={company} />
+            <HolidaysPanel s={s} company={company} className="md:col-span-2 xl:col-span-1" />
           </div>
 
           {s.expiring_documents.length > 0 && (
@@ -311,7 +294,7 @@ export default function OverviewPage() {
                       >
                         <Avatar name={d.full_name} size="sm" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13px] font-medium">
+                          <span className="block truncate text-[0.8125rem] font-medium">
                             {d.full_name}
                           </span>
                           <span className="block text-xs text-muted">
@@ -400,14 +383,14 @@ export default function OverviewPage() {
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1 2xl:gap-6">
               <Panel title="Team by department">
                 {s.by_department.length === 0 ? (
-                  <p className="px-5 py-8 text-center text-[13px] text-muted">
+                  <p className="px-5 py-8 text-center text-[0.8125rem] text-muted">
                     Add employees to see the breakdown.
                   </p>
                 ) : (
                   <ul className="flex flex-col gap-3 px-5 py-4">
                     {s.by_department.map((d) => (
                       <li key={d.name}>
-                        <div className="mb-1 flex justify-between text-[13px]">
+                        <div className="mb-1 flex justify-between text-[0.8125rem]">
                           <span className="truncate">{d.name}</span>
                           <span className="font-medium tabular-nums">
                             {d.count}
@@ -437,24 +420,38 @@ export default function OverviewPage() {
                   </Link>
                 }
               >
-                <div className="grid grid-cols-2 divide-x divide-line px-1 py-4 text-center">
-                  <div>
-                    <p className="text-xl font-semibold text-accent tabular-nums">
-                      {s.assets.assigned}
-                    </p>
-                    <p className="text-xs text-muted">Items given</p>
-                  </div>
-                  <div>
-                    <p className="text-xl font-semibold tabular-nums">
-                      {s.assets.holders}
-                    </p>
-                    <p className="text-xs text-muted">People holding</p>
-                  </div>
-                </div>
+                <ul className="grid grid-cols-2 gap-2 p-3">
+                  {ASSET_TYPES.filter((t) => t.value !== "other" || s.assets.by_type?.other).map((t) => {
+                    const Icon = t.icon;
+                    const count = s.assets.by_type?.[t.value] ?? 0;
+                    return (
+                      <li key={t.value}>
+                        <Link
+                          to={companyPath(company.id, `assets?type=${t.value}`)}
+                          className="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 hover:border-line-strong hover:bg-paper"
+                        >
+                          <span
+                            className="flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset"
+                            style={{ backgroundImage: `linear-gradient(135deg, ${t.color}10, ${t.color}24)`, color: t.color, "--tw-ring-color": `${t.color}30` }}
+                          >
+                            <Icon className="size-5" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className={cn("block text-[0.9375rem] leading-tight font-semibold tabular-nums", !count && "text-faint")}>{count}</span>
+                            <span className="block truncate text-[0.71875rem] text-muted">{t.plural}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="border-t border-line px-5 py-2 text-xs text-muted">
+                  {s.assets.assigned} {s.assets.assigned === 1 ? "item" : "items"} with {s.assets.holders} {s.assets.holders === 1 ? "person" : "people"}
+                </p>
               </Panel>
-              <Panel title="Birthdays this month">
+              <Panel title="Birthdays coming up">
                 {s.birthdays.length === 0 ? (
-                  <p className="px-5 py-6 text-center text-[13px] text-muted">
+                  <p className="px-5 py-6 text-center text-[0.8125rem] text-muted">
                     No birthdays in the next 30 days.
                   </p>
                 ) : (
@@ -465,7 +462,7 @@ export default function OverviewPage() {
                         className="flex items-center gap-3 px-5 py-2.5"
                       >
                         <Cake className="size-4 text-[#B4235A]" aria-hidden />
-                        <span className="flex-1 truncate text-[13px] font-medium">
+                        <span className="flex-1 truncate text-[0.8125rem] font-medium">
                           {b.full_name}
                         </span>
                         <span className="text-xs text-muted">
@@ -484,6 +481,7 @@ export default function OverviewPage() {
           </div>
         </>
       )}
+      <LeaveSheet open={leaveOpen} onClose={() => setLeaveOpen(false)} companyId={company.id} calendar={calendarOf(company)} />
     </div>
   );
 }

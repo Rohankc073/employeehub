@@ -9,6 +9,7 @@ const { audit } = require("../../lib/audit");
 const { AppError, badRequest, notFound } = require("../../lib/errors");
 const { isConfigured } = require("../../lib/gemini");
 const { aiLimiter } = require("../../middleware/rateLimit");
+const { uploadGate } = require("../../lib/concurrency");
 const { sanitizeLetterHtml, fieldKeysIn, FIELD_KEY } = require("./letterHtml");
 const { importLetter, detectInHtml, SOURCES, TYPES } = require("./detect");
 const { isValidFormula, referencedKeys } = require("./formulas");
@@ -106,6 +107,7 @@ router.get("/", validate(z.object({ status: z.enum(["active", "archived", "all"]
 router.post(
   "/import",
   aiLimiter,
+  uploadGate,
   receive([
     { name: "file", maxCount: 1 },
     { name: "header", maxCount: 1 },
@@ -211,6 +213,7 @@ router.post("/:templateId/detect", aiLimiter, async (req, res) => {
 
 router.post(
   "/:templateId/letterhead",
+  uploadGate,
   receive([
     { name: "header", maxCount: 1 },
     { name: "footer", maxCount: 1 },

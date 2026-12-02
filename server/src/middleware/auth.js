@@ -9,8 +9,12 @@ async function loadUser(req, _res, next) {
   const userId = req.session?.userId;
   if (!userId) return next();
 
+  // One query: the account plus the active companies it's linked to.
   const [rows] = await pool.query(
-    "SELECT id, name, email, phone, role, status, password_changed_at FROM users WHERE id = ?",
+    `SELECT u.id, u.name, u.email, u.phone, u.role, u.status, u.password_changed_at,
+            (SELECT JSON_ARRAYAGG(c.id) FROM user_companies uc JOIN companies c ON c.id = uc.company_id
+              WHERE uc.user_id = u.id AND c.status = 'active') AS company_ids
+       FROM users u WHERE u.id = ?`,
     [userId]
   );
   const user = rows[0];
@@ -20,15 +24,9 @@ async function loadUser(req, _res, next) {
     return req.session.destroy(() => next());
   }
 
-  if (user.role === "hr") {
-    const [companies] = await pool.query(
-      `SELECT c.id FROM user_companies uc JOIN companies c ON c.id = uc.company_id
-       WHERE uc.user_id = ? AND c.status = 'active'`,
-      [user.id]
-    );
-    user.companyIds = companies.map((c) => c.id);
-  }
-
+  // JSON_ARRAYAGG, not GROUP_CONCAT: GROUP_CONCAT silently cuts long lists, which could turn an id into a different one.
+  if (user.role === "hr") user.companyIds = (typeof user.company_ids === "string" ? JSON.parse(user.company_ids) : user.company_ids ?? []).map(Number);
+  delete user.company_ids;
   delete user.password_changed_at;
   req.user = user;
   next();

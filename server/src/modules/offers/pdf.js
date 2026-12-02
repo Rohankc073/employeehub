@@ -113,10 +113,30 @@ async function renderPdf(letter) {
   });
 }
 
+/**
+ * Any full HTML document -> PDF, in the same locked-down page (no JavaScript, no network).
+ * options are passed to Chrome's page.pdf (format, landscape, margins, footer...).
+ */
+async function htmlToPdf(html, options = {}) {
+  return withSlot(async () => {
+    const browser = await getBrowser();
+    const page = await browser.newPage();
+    try {
+      await page.setJavaScriptEnabled(false);
+      await page.setRequestInterception(true);
+      page.on("request", (req) => (req.url().startsWith("data:") || req.url() === "about:blank" ? req.continue() : req.abort()));
+      await page.setContent(html, { waitUntil: "load", timeout: 20_000 });
+      return Buffer.from(await page.pdf({ format: "A4", printBackground: true, timeout: 30_000, ...options }));
+    } finally {
+      await page.close().catch(() => {});
+    }
+  });
+}
+
 async function closeBrowser() {
   const p = browserPromise;
   browserPromise = null;
   if (p) await p.then((b) => b.close()).catch(() => {});
 }
 
-module.exports = { renderPdf, closeBrowser };
+module.exports = { renderPdf, htmlToPdf, closeBrowser };

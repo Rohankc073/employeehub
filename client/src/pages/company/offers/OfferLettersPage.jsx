@@ -62,7 +62,7 @@ function LettersTab({ company }) {
         </div>
       ) : (
         <div className="border-t border-line">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr>
@@ -122,7 +122,7 @@ function TemplatesTab({ company }) {
   return (
     <>
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-        <p className="flex items-center gap-2 text-[13px] text-muted">
+        <p className="flex items-center gap-2 text-[0.8125rem] text-muted">
           <Sparkles className={cn("size-4", meta.data?.data?.ai_enabled ? "text-accent" : "text-faint")} aria-hidden />
           {meta.data?.data?.ai_enabled ? "AI field detection is on." : "AI is off: fields are found with built-in rules. Add a Gemini key to switch it on."}
         </p>
@@ -161,7 +161,7 @@ function TemplatesTab({ company }) {
                     <FileText className="size-5" aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold">{t.name}</p>
+                    <p className="truncate text-[0.8125rem] font-semibold">{t.name}</p>
                     <p className="text-xs text-muted">
                       {t.fields.length} field{t.fields.length === 1 ? "" : "s"} · {t.letter_count} letter{Number(t.letter_count) === 1 ? "" : "s"}
                     </p>
@@ -196,7 +196,7 @@ export default function OfferLettersPage() {
     <div>
       <div className="mb-5">
         <h1 className="text-xl font-semibold">Offer letters</h1>
-        <p className="mt-0.5 text-[13px] text-muted">Templates for each position, and the letters made from them.</p>
+        <p className="mt-0.5 text-[0.8125rem] text-muted">Templates for each position, and the letters made from them.</p>
       </div>
       <div className="rounded-xl border border-line bg-surface shadow-card">
         <div className="flex gap-6 border-b border-line px-4" role="tablist">
@@ -209,7 +209,7 @@ export default function OfferLettersPage() {
               role="tab"
               aria-selected={params.view === v}
               onClick={() => update({ view: v })}
-              className={cn("-mb-px border-b-2 py-3 text-[13px] font-medium transition-colors", params.view === v ? "border-accent text-accent" : "border-transparent text-muted hover:text-ink")}
+              className={cn("-mb-px border-b-2 py-3 text-[0.8125rem] font-medium transition-colors", params.view === v ? "border-accent text-accent" : "border-transparent text-muted hover:text-ink")}
             >
               {label}
             </button>

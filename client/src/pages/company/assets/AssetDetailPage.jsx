@@ -48,7 +48,7 @@ export default function AssetDetailPage() {
 
   return (
     <div>
-      <Link to={companyPath(company.id, "assets")} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-accent">
+      <Link to={companyPath(company.id, "assets")} className="mb-4 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted hover:text-accent">
         <ChevronLeft className="size-4" aria-hidden />
         Assets
       </Link>
@@ -60,7 +60,7 @@ export default function AssetDetailPage() {
             <h1 className="truncate text-xl font-semibold">{assetName(a)}</h1>
             <Badge tone={ASSET_STATUS[a.status].tone}>{ASSET_STATUS[a.status].label}</Badge>
           </div>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 text-[0.8125rem] text-muted">
             {typeOf(a.type).label} · <span className="font-mono">{a.asset_tag}</span>
           </p>
         </div>
@@ -108,13 +108,13 @@ export default function AssetDetailPage() {
             <h2 className="text-sm font-semibold">History</h2>
           </header>
           {a.history.length === 0 ? (
-            <p className="px-5 py-10 text-center text-[13px] text-muted">No hand-overs recorded.</p>
+            <p className="px-5 py-10 text-center text-[0.8125rem] text-muted">No hand-overs recorded.</p>
           ) : (
             <ol className="px-5 py-4">
               {a.history.map((h) => (
                 <li key={h.id} className="relative border-l border-line pb-5 pl-5 last:pb-0">
-                  <span className="absolute top-0.5 -left-[7px] size-3.5 rounded-full border-2 border-surface bg-accent" aria-hidden />
-                  <Link to={companyPath(company.id, `employees/${h.employee_id}?tab=assets`)} className="text-[13px] font-semibold hover:text-accent">
+                  <span className="absolute top-0.5 -left-[0.4375rem] size-3.5 rounded-full border-2 border-surface bg-accent" aria-hidden />
+                  <Link to={companyPath(company.id, `employees/${h.employee_id}?tab=assets`)} className="text-[0.8125rem] font-semibold hover:text-accent">
                     {h.full_name}
                   </Link>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">

@@ -71,6 +71,20 @@ function createApp() {
     pool
   );
 
+  // Pushing a session's expiry forward is a database write (flushed to disk). express-session
+  // asks for it on every request; once a minute per session is plenty against an idle
+  // timeout measured in hours, and saves one disk write per click.
+  const TOUCH_EVERY_MS = 60 * 1000;
+  const lastTouch = new Map();
+  const touch = store.touch.bind(store);
+  store.touch = (sid, data, cb) => {
+    const now = Date.now();
+    if (now - (lastTouch.get(sid) ?? 0) < TOUCH_EVERY_MS) return cb?.();
+    if (lastTouch.size > 20_000) for (const [k, t] of lastTouch) if (now - t >= TOUCH_EVERY_MS) lastTouch.delete(k);
+    lastTouch.set(sid, now);
+    return touch(sid, data, cb);
+  };
+
   app.use(
     session({
       name: "hrms.sid",
@@ -101,7 +115,6 @@ function createApp() {
   app.use("/api/companies", requireAuth, require("./modules/companies/companies.routes"));
   app.use("/api/companies", requireAuth, require("./modules/company-scope"));
   app.use("/api/hr-accounts", requireAuth, require("./modules/hr-accounts/hrAccounts.routes"));
-  app.use("/api/assistant", requireAuth, require("./modules/assistant/assistant.routes"));
   app.use("/api/notifications", requireAuth, require("./modules/notifications/notifications.routes"));
 
   app.use("/api", notFoundHandler);

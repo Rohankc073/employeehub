@@ -4,6 +4,7 @@ const { z } = require("zod");
 const { pool } = require("../../db/pool");
 const env = require("../../config/env");
 const storage = require("../../lib/storage");
+const { uploadGate } = require("../../lib/concurrency");
 const { validate, numericParam } = require("../../lib/validate");
 const { audit } = require("../../lib/audit");
 const { AppError, badRequest, notFound } = require("../../lib/errors");
@@ -61,7 +62,7 @@ router.get("/", async (req, res) => {
   res.json({ data: rows });
 });
 
-router.post("/", receiveFile, validate(metaSchema), async (req, res) => {
+router.post("/", uploadGate, receiveFile, validate(metaSchema), async (req, res) => {
   const companyId = Number(req.params.companyId);
   const employee = await findEmployee(companyId, req.params.employeeId);
   const file = req.file;

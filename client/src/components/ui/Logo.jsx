@@ -29,7 +29,7 @@ export function Logo({ light = false, className, showName = true, nameClassName 
     <span className={cn("flex items-center gap-2", className)}>
       <LogoMark light={light} />
       {showName && (
-        <span className={cn("text-[15px] font-semibold tracking-tight", light ? "text-white" : "text-ink", nameClassName)}>
+        <span className={cn("text-[0.9375rem] font-semibold tracking-tight", light ? "text-white" : "text-ink", nameClassName)}>
           Employee<span className={light ? "text-nav-active" : "text-accent"}>Hub</span>
         </span>
       )}

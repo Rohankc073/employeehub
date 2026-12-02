@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatDate, formatDays } from "@/lib/format";
 import { useListParams } from "@/lib/useListParams";
+import { useOpenParam } from "@/lib/useOpenParam";
 import { useAuth } from "@/auth/AuthProvider";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +25,11 @@ export default function CompaniesPage() {
   const [editing, setEditing] = useState(null);
   const [archiving, setArchiving] = useState(null);
   const [hrFor, setHrFor] = useState(null);
+  // "My account" links here with ?open=edit-<id> to edit one company straight away.
+  useOpenParam((v) => {
+    const id = /^edit-(\d+)$/.exec(v)?.[1];
+    if (id) api.get(`/companies/${id}`).then((r) => setEditing(r.data), (err) => toast.error(err.message));
+  });
   const qc = useQueryClient();
   const { refreshSession } = useAuth();
 
@@ -126,7 +132,7 @@ export default function CompaniesPage() {
                     <button
                       type="button"
                       onClick={() => setHrFor({ company: c })}
-                      className={c.hr_count ? "text-[13px] font-medium whitespace-nowrap text-accent hover:underline" : "text-[13px] font-medium whitespace-nowrap text-warn hover:underline"}
+                      className={c.hr_count ? "text-[0.8125rem] font-medium whitespace-nowrap text-accent hover:underline" : "text-[0.8125rem] font-medium whitespace-nowrap text-warn hover:underline"}
                     >
                       {c.hr_count ? `${c.hr_count} ${c.hr_count === 1 ? "HR" : "HRs"}` : "Add HR"}
                     </button>

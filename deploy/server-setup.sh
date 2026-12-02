@@ -55,7 +55,7 @@ MAX_UPLOAD_MB=10
 # Set to false ONLY to try the app over plain http before HTTPS is set up, then remove it.
 # COOKIE_SECURE=false
 
-# Optional: Google Gemini key for "Ask AI" (works without it, with simpler answers).
+# Optional: Google Gemini key for offer-letter field detection (works without it, using rules).
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 ENVEOF
@@ -123,12 +123,7 @@ fi
 
 # ---- 6. Run it with pm2 (next to Atlas) ----
 say "Starting EmployeeHub with pm2"
-if pm2 describe "$PM2_NAME" >/dev/null 2>&1; then
-  pm2 reload "$PM2_NAME" --update-env
-else
-  NODE_ENV=production pm2 start src/server.js --name "$PM2_NAME" --cwd "$APP_DIR/server" --time --max-memory-restart 600M
-fi
-pm2 save >/dev/null
+start_app
 health_check
 
 say "Done"

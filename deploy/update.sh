@@ -13,10 +13,5 @@ if [ -f "$APP_DIR/client/package.json" ]; then build_client; fi
 say "Applying database changes"
 (cd "$APP_DIR/server" && npm run migrate --silent)
 say "Restarting EmployeeHub"
-if pm2 describe "$PM2_NAME" >/dev/null 2>&1; then
-  pm2 reload "$PM2_NAME" --update-env
-else
-  (cd "$APP_DIR/server" && NODE_ENV=production pm2 start src/server.js --name "$PM2_NAME" --time --max-memory-restart 600M)
-fi
-pm2 save >/dev/null
+start_app
 health_check

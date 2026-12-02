@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Controller } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
@@ -6,14 +7,32 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { formatDate, formatDays, DAYS } from "@/lib/format";
 import { COUNTRY_OPTIONS, countryName, flagOf, nationalIdLabel } from "@/lib/countries";
-import { EMPLOYMENT_TYPES, GENDERS, MARITAL, expiryState, formatMoney, labelOf, useLookups } from "@/lib/employees";
+import { EMPLOYMENT_TYPES, GENDERS, MARITAL, SALARY_CURRENCIES, expiryState, formatMoney, labelOf, useLookups } from "@/lib/employees";
 import { cn } from "@/lib/cn";
+import { officeOf } from "@/lib/offices";
 import { Badge } from "@/components/ui/Badge";
 import { Field } from "@/components/ui/Field";
 import { EditSectionSheet, InfoCard } from "./EditSection";
 import { EmployeePicker } from "../EmployeePicker";
 
 const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k] ?? ""]));
+
+/**
+ * Contact labels for where the company's office is: "India mobile", "Address in India".
+ * For someone from the office's own country the "home-country" fields become "other" ones.
+ */
+function useContactLabels(employee) {
+  const { company } = useOutletContext() ?? {};
+  const office = officeOf(company);
+  const local = employee.nationality === office.code;
+  return {
+    phone: `${office.short} mobile`,
+    phonePlaceholder: office.phone,
+    altPhone: local ? "Other number" : "Home-country number",
+    address: `Address in ${office.short}`,
+    permanentAddress: local ? "Permanent address" : "Home-country address",
+  };
+}
 
 /** "12 Mar 2027" plus a red/amber badge when expired or expiring within 60 days. */
 export function ExpiryValue({ date }) {
@@ -30,6 +49,7 @@ export function ExpiryValue({ date }) {
 
 function useSections(employee) {
   const { departments, designations } = useLookups(employee.company_id);
+  const labels = useContactLabels(employee);
   const isCandidate = employee.status === "candidate";
   const idLabel = nationalIdLabel(employee.nationality);
   const isEmirati = employee.nationality === "AE";
@@ -53,10 +73,10 @@ function useSections(employee) {
       fields: [
         { name: "work_email", label: "Work email", type: "email" },
         { name: "personal_email", label: "Personal email", type: "email" },
-        { name: "phone", label: "UAE mobile", type: "tel", placeholder: "+971 50 123 4567" },
-        { name: "alt_phone", label: "Home-country number", type: "tel" },
-        { name: "current_address", label: "Address in UAE", type: "textarea", span: 2 },
-        { name: "permanent_address", label: "Home-country address", type: "textarea", span: 2 },
+        { name: "phone", label: labels.phone, type: "tel", placeholder: labels.phonePlaceholder },
+        { name: "alt_phone", label: labels.altPhone, type: "tel" },
+        { name: "current_address", label: labels.address, type: "textarea", span: 2 },
+        { name: "permanent_address", label: labels.permanentAddress, type: "textarea", span: 2 },
       ],
       toForm: (e) => pick(e, ["work_email", "personal_email", "phone", "alt_phone", "current_address", "permanent_address"]),
     },
@@ -127,8 +147,11 @@ function useSections(employee) {
     },
     salary: {
       title: "Salary",
-      fields: [{ name: "monthly_salary", label: "Monthly salary (AED)", inputMode: "decimal", placeholder: "e.g. 8500", span: 2 }],
-      toForm: (e) => ({ monthly_salary: e.monthly_salary ? String(Number(e.monthly_salary)) : "" }),
+      fields: [
+        { name: "salary_currency", label: "Currency", type: "select", options: SALARY_CURRENCIES, placeholder: "Pick a currency" },
+        { name: "monthly_salary", label: "Monthly salary", inputMode: "decimal", placeholder: "e.g. 8500" },
+      ],
+      toForm: (e) => ({ salary_currency: e.salary_currency || "AED", monthly_salary: e.monthly_salary ? String(Number(e.monthly_salary)) : "" }),
     },
     weeklyOff: {
       title: "Weekly off",
@@ -164,7 +187,7 @@ function useSections(employee) {
                             type="button"
                             aria-pressed={on}
                             onClick={() => field.onChange(on ? field.value.filter((x) => x !== d.value) : [...(field.value ?? []), d.value])}
-                            className={cn("h-8 w-12 rounded-md border text-[13px] font-medium", on ? "border-accent bg-accent text-white" : "border-line-strong text-muted hover:text-ink")}
+                            className={cn("h-8 w-12 rounded-md border text-[0.8125rem] font-medium", on ? "border-accent bg-accent text-white" : "border-line-strong text-muted hover:text-ink")}
                           >
                             {d.short}
                           </button>
@@ -239,13 +262,14 @@ const mono = (v) => v && <span className="font-mono">{v}</span>;
 const expiry = (d) => d && <ExpiryValue date={d} />;
 
 export function OverviewTab({ employee: e }) {
+  const labels = useContactLabels(e);
   const idLabel = nationalIdLabel(e.nationality);
   const isEmirati = e.nationality === "AE";
   return (
     <Sections
       employee={e}
       render={(edit) => (
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid gap-5 xl:grid-cols-2 4xl:grid-cols-4">
           <InfoCard
             title="Personal details"
             onEdit={edit("personal")}
@@ -272,10 +296,10 @@ export function OverviewTab({ employee: e }) {
             items={[
               ["Work email", e.work_email],
               ["Personal email", e.personal_email],
-              ["UAE mobile", e.phone],
-              ["Home-country number", e.alt_phone],
-              ["Address in UAE", e.current_address, { span: 2 }],
-              ["Home-country address", e.permanent_address, { span: 2 }],
+              [labels.phone, e.phone],
+              [labels.altPhone, e.alt_phone],
+              [labels.address, e.current_address, { span: 2 }],
+              [labels.permanentAddress, e.permanent_address, { span: 2 }],
             ]}
           />
           <InfoCard
@@ -318,7 +342,7 @@ export function JobTab({ employee: e }) {
             <InfoCard title="Salary" onEdit={edit("salary")}>
               <div className="px-5 py-4">
                 <p className="text-xs text-muted">{isCandidate ? "Offered monthly salary" : "Monthly salary"}</p>
-                <p className="mt-0.5 text-2xl font-semibold tabular-nums">{e.monthly_salary ? formatMoney(e.monthly_salary) : <span className="text-base font-normal text-faint">Not added</span>}</p>
+                <p className="mt-0.5 text-2xl font-semibold tabular-nums">{e.monthly_salary ? formatMoney(e.monthly_salary, e.salary_currency) : <span className="text-base font-normal text-faint">Not added</span>}</p>
               </div>
             </InfoCard>
             <InfoCard

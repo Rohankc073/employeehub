@@ -40,6 +40,38 @@
 
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 6px -2px rgb(15 23 42 / 0.05);
   --shadow-pop: 0 16px 40px -12px rgb(10 26 51 / 0.25), 0 4px 10px rgb(10 26 51 / 0.06);
+
+  /* Big monitors: 3xl ≈ 2560 wide screens, 4xl ≈ 34" ultrawide (3440), 5xl ≈ 49" super-ultrawide (5120).
+     Media queries read rem at the browser default (16px), so these stay at 2200 / 3000 / 4200 px. */
+  --breakpoint-3xl: 137.5rem;
+  --breakpoint-4xl: 187.5rem;
+  --breakpoint-5xl: 262.5rem;
+}
+
+/* On big monitors everything grows a little (text, spacing, icons), so it reads comfortably
+   from further back. Percentages keep the person's own browser font-size setting. */
+@media (min-width: 2200px) {
+  html {
+    font-size: 106.25%;
+  }
+}
+@media (min-width: 3000px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+@media (min-width: 4200px) {
+  html {
+    font-size: 125%;
+  }
+}
+
+/* A fixed-size paper sheet (the payslip) keeps the same size on every screen, so its PDF is
+   always the same: Tailwind spacing inside it is in pixels, not rem. */
+@utility paper-fixed {
+  --spacing: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 @layer base {

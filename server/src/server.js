@@ -1,3 +1,8 @@
+// Size Node's background thread pool (bcrypt, gzip, crypto) to the machine before anything
+// uses it. The default of 4 makes sign-ins queue up when many people log in together.
+const os = require("os");
+process.env.UV_THREADPOOL_SIZE ||= String(Math.min(16, Math.max(4, os.availableParallelism())));
+
 const env = require("./config/env");
 const logger = require("./lib/logger");
 const { pool } = require("./db/pool");

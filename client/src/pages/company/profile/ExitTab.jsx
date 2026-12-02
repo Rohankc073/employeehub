@@ -122,9 +122,9 @@ function ChecklistRow({ item, editable, busy, onTick, onRemove }) {
       </button>
       {isAsset && <AssetIcon type={item.asset_type} size="sm" />}
       <div className="min-w-0 flex-1">
-        <p className={cn("text-[13px] font-medium", item.is_done && "text-muted")}>
+        <p className={cn("text-[0.8125rem] font-medium", item.is_done && "text-muted")}>
           {itemLabel(item)}
-          {isAsset && <span className="ml-1.5 font-mono text-[11px] font-normal text-faint">{item.asset_tag}</span>}
+          {isAsset && <span className="ml-1.5 font-mono text-[0.6875rem] font-normal text-faint">{item.asset_tag}</span>}
         </p>
         {item.is_done && (
           <p className="text-xs text-muted">
@@ -245,17 +245,17 @@ export function ExitTab({ employee }) {
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[15px] font-semibold">
+              <h2 className="text-[0.9375rem] font-semibold">
                 {exit.status === "completed" ? `Left on ${formatDate(exit.last_working_day)}` : exit.status === "cancelled" ? "Exit cancelled" : `Leaving on ${formatDate(exit.last_working_day)}`}
               </h2>
               {inProgress ? <DaysLeft date={exit.last_working_day} /> : <Badge tone={EXIT_STATUS[exit.status].tone}>{EXIT_STATUS[exit.status].label}</Badge>}
             </div>
-            <p className="mt-1 text-[13px] text-muted">
+            <p className="mt-1 text-[0.8125rem] text-muted">
               {labelOf(EXIT_TYPES, exit.exit_type)} · notice given {formatDate(exit.notice_date)}
               {exit.status === "completed" && exit.completed_by_name ? ` · closed by ${exit.completed_by_name}` : ""}
             </p>
-            {exit.reason && <p className="mt-2 text-[13px] whitespace-pre-line">{exit.reason}</p>}
-            {exit.status === "cancelled" && exit.cancel_reason && <p className="mt-2 text-[13px] text-muted">Cancelled: {exit.cancel_reason}</p>}
+            {exit.reason && <p className="mt-2 text-[0.8125rem] whitespace-pre-line">{exit.reason}</p>}
+            {exit.status === "cancelled" && exit.cancel_reason && <p className="mt-2 text-[0.8125rem] text-muted">Cancelled: {exit.cancel_reason}</p>}
           </div>
           <div className="flex shrink-0 gap-2">
             {exit.status !== "cancelled" && (
@@ -287,7 +287,7 @@ export function ExitTab({ employee }) {
             {exit.items.map((i) => (
               <ChecklistRow key={i.id} item={i} editable={inProgress} busy={tick.isPending} onTick={() => onTick(i)} onRemove={() => onRemove(i)} />
             ))}
-            {exit.items.length === 0 && <li className="px-5 py-4 text-[13px] text-muted">Nothing to do.</li>}
+            {exit.items.length === 0 && <li className="px-5 py-4 text-[0.8125rem] text-muted">Nothing to do.</li>}
           </ul>
 
           {inProgress &&
@@ -308,7 +308,7 @@ export function ExitTab({ employee }) {
                 </Button>
               </form>
             ) : (
-              <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-2 border-t border-line px-5 py-3 text-[13px] font-medium text-accent hover:bg-accent-soft/40">
+              <button type="button" onClick={() => setAdding(true)} className="flex w-full items-center gap-2 border-t border-line px-5 py-3 text-[0.8125rem] font-medium text-accent hover:bg-accent-soft/40">
                 <Plus className="size-4" aria-hidden />
                 Add a task
               </button>

@@ -1,11 +1,11 @@
-import { Box, CardSim, IdCard, Laptop, Smartphone } from "lucide-react";
+import { BoxIcon, IdCardIcon, LaptopIcon, PhoneIcon, SimIcon } from "./assetIcons";
 
 export const ASSET_TYPES = [
-  { value: "laptop", label: "Laptop", plural: "Laptops", icon: Laptop, color: "#1E4BD2" },
-  { value: "phone", label: "Phone", plural: "Phones", icon: Smartphone, color: "#0B6AA8" },
-  { value: "sim", label: "SIM card", plural: "SIM cards", icon: CardSim, color: "#0F8B8D" },
-  { value: "id_card", label: "ID card", plural: "ID cards", icon: IdCard, color: "#C2410C" },
-  { value: "other", label: "Other", plural: "Other", icon: Box, color: "#616579" },
+  { value: "laptop", label: "Laptop", plural: "Laptops", icon: LaptopIcon, color: "#1E4BD2" },
+  { value: "phone", label: "Phone", plural: "Phones", icon: PhoneIcon, color: "#7C3AED" },
+  { value: "sim", label: "SIM card", plural: "SIM cards", icon: SimIcon, color: "#0F8B8D" },
+  { value: "id_card", label: "ID card", plural: "ID cards", icon: IdCardIcon, color: "#C2410C" },
+  { value: "other", label: "Other", plural: "Other", icon: BoxIcon, color: "#616579" },
 ];
 
 export const typeOf = (value) => ASSET_TYPES.find((t) => t.value === value) ?? ASSET_TYPES[4];

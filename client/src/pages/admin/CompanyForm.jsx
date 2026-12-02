@@ -8,9 +8,11 @@ import { api } from "@/lib/api";
 import { applyServerErrors, zodResolver } from "@/lib/form";
 import { DAYS } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { OFFICE_OPTIONS, officeOf } from "@/lib/offices";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { Select } from "@/components/ui/FormFields";
 import { Sheet } from "@/components/ui/Sheet";
 import { CompanyTab } from "@/components/ui/CompanyTab";
 
@@ -30,7 +32,7 @@ const schema = z.object({
   city: z.string().max(100),
   state: z.string().max(100),
   postal_code: z.string().max(20),
-  country: z.string().max(100),
+  country: z.string().min(1, "Pick the country the office is in."),
   contact_email: z.union([z.literal(""), z.string().trim().email("Enter a valid email address.")]),
   contact_phone: z.string().max(30),
 });
@@ -90,7 +92,7 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
   useEffect(() => {
     if (!open) return;
     codeTouched.current = isEdit;
-    if (isEdit) reset(Object.fromEntries(Object.keys(empty).map((k) => [k, company[k] ?? empty[k]])));
+    if (isEdit) reset({ ...Object.fromEntries(Object.keys(empty).map((k) => [k, company[k] ?? empty[k]])), country: officeOf(company.country).name });
     else {
       // Prefer a colour no other company uses yet, so labels stay distinguishable.
       const used = new Set(companies.map((c) => c.color.toUpperCase()));
@@ -120,6 +122,7 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
   });
 
   const preview = { code: watch("code") || "CODE", color: watch("color") };
+  const office = officeOf(watch("country"));
 
   return (
     <Sheet
@@ -161,7 +164,7 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
               name="color"
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[13px] font-medium">Colour</span>
+                  <span className="text-[0.8125rem] font-medium">Colour</span>
                   <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Company colour">
                     {PALETTE.map((c) => (
                       <button
@@ -214,7 +217,7 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
                     );
                   })}
                 </div>
-                <p className={cn("mt-1.5 text-[13px]", errors.weekly_off_days ? "text-danger" : "text-muted")}>
+                <p className={cn("mt-1.5 text-[0.8125rem]", errors.weekly_off_days ? "text-danger" : "text-muted")}>
                   {errors.weekly_off_days?.message || "Default for every employee in this company. HR can change it for one person."}
                 </p>
               </div>
@@ -223,6 +226,9 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
         </Section>
 
         <Section title="Address">
+          <Field label="Office country" required error={errors.country?.message} hint="Sets the local time for attendance reminders, the usual salary currency and how phone numbers and addresses are labelled.">
+            {(a) => <Select {...a} options={OFFICE_OPTIONS} placeholder="Pick a country" {...register("country")} />}
+          </Field>
           <Field label="Address line 1" error={errors.address_line1?.message}>
             {(a) => <Input {...a} autoComplete="address-line1" {...register("address_line1")} />}
           </Field>
@@ -231,9 +237,8 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="City">{(a) => <Input {...a} {...register("city")} />}</Field>
-            <Field label="Emirate">{(a) => <Input {...a} {...register("state")} />}</Field>
-            <Field label="PO Box">{(a) => <Input {...a} {...register("postal_code")} />}</Field>
-            <Field label="Country">{(a) => <Input {...a} {...register("country")} />}</Field>
+            <Field label={office.state}>{(a) => <Input {...a} {...register("state")} />}</Field>
+            <Field label={office.postal}>{(a) => <Input {...a} {...register("postal_code")} />}</Field>
           </div>
         </Section>
 
@@ -243,7 +248,7 @@ export function CompanyForm({ open, company, onClose, onCreated }) {
               {(a) => <Input {...a} type="email" {...register("contact_email")} />}
             </Field>
             <Field label="Phone" error={errors.contact_phone?.message}>
-              {(a) => <Input {...a} type="tel" {...register("contact_phone")} />}
+              {(a) => <Input {...a} type="tel" placeholder={office.phone} {...register("contact_phone")} />}
             </Field>
           </div>
         </Section>

@@ -28,7 +28,7 @@ export function InfoCard({ title, items, onEdit, children, action }) {
           {items.map(([label, value, opts]) => (
             <div key={label} className={opts?.span === 2 ? "sm:col-span-2" : undefined}>
               <dt className="text-xs text-muted">{label}</dt>
-              <dd className="mt-0.5 text-[13px] font-medium break-words text-ink">{value === null || value === undefined || value === "" ? <span className="font-normal text-faint">Not added</span> : value}</dd>
+              <dd className="mt-0.5 text-[0.8125rem] font-medium break-words text-ink">{value === null || value === undefined || value === "" ? <span className="font-normal text-faint">Not added</span> : value}</dd>
             </div>
           ))}
         </dl>

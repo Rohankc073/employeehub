@@ -6,6 +6,7 @@ const { listQuerySchema, likeTerm, pageMeta } = require("../../lib/pagination");
 const { audit, diff } = require("../../lib/audit");
 const { notFound, conflict, badRequest } = require("../../lib/errors");
 const { requireRole, requireCompanyAccess } = require("../../middleware/auth");
+const { OFFICE_NAMES, officeOf } = require("../../lib/offices");
 
 const router = express.Router();
 router.param("companyId", numericParam);
@@ -38,7 +39,8 @@ const companyBody = z.object({
   city: optionalText(100),
   state: optionalText(100),
   postal_code: optionalText(20),
-  country: optionalText(100),
+  // One of the office countries the app supports (decides local time, currency and labels).
+  country: z.enum(OFFICE_NAMES, { message: "Pick the country the office is in." }).optional(),
   contact_email: z
     .union([z.literal(""), z.string().trim().toLowerCase().email("Enter a valid email address.").max(190)])
     .optional()
@@ -141,6 +143,20 @@ router.patch("/:companyId", requireRole("super_admin"), validate(companyBody.par
   const before = await findCompany(id);
   const body = req.valid.body;
   if (body.code && body.code !== before.code) await ensureCodeFree(body.code, id);
+  // Nepal offices count attendance and payroll in Nepali months. Saved payroll keeps its
+  // month keys, so once there is any, the office can't move into or out of Nepal.
+  if (body.country && officeOf(body.country).calendar !== officeOf(before.country).calendar) {
+    const [[used]] = await pool.query(
+      "SELECT (SELECT COUNT(*) FROM payroll_runs WHERE company_id = ?) + (SELECT COUNT(*) FROM payroll_adjustments WHERE company_id = ?) AS n",
+      [id, id]
+    );
+    if (Number(used.n)) {
+      const nepal = officeOf(before.country).calendar === "bs";
+      throw conflict(
+        `${before.name} already has payroll in ${nepal ? "Nepali" : "English"} months, so its office can't be moved ${nepal ? "out of" : "to"} Nepal. Make a new company for the ${nepal ? "new" : "Nepal"} office instead.`
+      );
+    }
+  }
 
   const row = toDb(body);
   if (Object.keys(row).length) await pool.query("UPDATE companies SET ? WHERE id = ?", [row, id]);

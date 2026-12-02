@@ -55,6 +55,16 @@ build_client() {
   npm run build
 }
 
+# (Re)start the API under pm2. pm2 runs it as a single process, where "reload" is a restart
+# anyway, so start it fresh each time: that also applies changes to the options below.
+# The heap cap makes Node clean up memory well before pm2's 600M restart line.
+start_app() {
+  pm2 delete "$PM2_NAME" >/dev/null 2>&1 || true
+  (cd "$APP_DIR/server" && NODE_ENV=production pm2 start src/server.js --name "$PM2_NAME" --time \
+    --max-memory-restart 600M --node-args="--max-old-space-size=400")
+  pm2 save >/dev/null
+}
+
 health_check() {
   local port; port="$(envget PORT)"; port="${port:-4100}"
   for _ in $(seq 1 15); do

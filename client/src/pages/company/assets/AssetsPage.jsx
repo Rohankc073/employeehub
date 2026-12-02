@@ -37,8 +37,11 @@ function TypeCard({ type, count, active, onClick }) {
         active ? "border-accent ring-2 ring-accent/15" : "border-line hover:border-line-strong"
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${type.color}14`, color: type.color }}>
-        <Icon className="size-5" aria-hidden />
+      <span
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset"
+        style={{ backgroundImage: `linear-gradient(135deg, ${type.color}10, ${type.color}24)`, color: type.color, "--tw-ring-color": `${type.color}30` }}
+      >
+        <Icon className="size-6" aria-hidden />
       </span>
       <span className="min-w-0">
         <span className="block text-xl leading-none font-semibold tabular-nums">{count ?? "—"}</span>
@@ -73,7 +76,7 @@ export default function AssetsPage() {
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold">Assets</h1>
-          <p className="mt-0.5 text-[13px] text-muted">Laptops, phones, SIMs and ID cards given to employees.</p>
+          <p className="mt-0.5 text-[0.8125rem] text-muted">Laptops, phones, SIMs and ID cards given to employees.</p>
         </div>
         <Button onClick={() => setGiving(true)}>
           <Plus className="size-4" aria-hidden />
@@ -96,7 +99,7 @@ export default function AssetsPage() {
               aria-selected={params.status === t.value}
               onClick={() => update({ status: t.value })}
               className={cn(
-                "-mb-px border-b-2 py-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+                "-mb-px border-b-2 py-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors",
                 params.status === t.value ? "border-accent text-accent" : "border-transparent text-muted hover:text-ink"
               )}
             >
@@ -128,7 +131,7 @@ export default function AssetsPage() {
           </div>
         ) : (
           <div className="border-t border-line">
-            <div className={cn("overflow-x-auto transition-opacity", list.isFetching && list.isPlaceholderData && "opacity-60")}>
+            <div className={cn("relative overflow-x-auto transition-opacity", list.isFetching && list.isPlaceholderData && "opacity-60")}>
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr>
@@ -156,12 +159,12 @@ export default function AssetsPage() {
                                   <Link
                                     to={companyPath(company.id, `employees/${a.assigned_employee_id}?tab=assets`)}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="block truncate text-[13px] font-medium hover:text-accent"
+                                    className="block truncate text-[0.8125rem] font-medium hover:text-accent"
                                   >
                                     {person}
                                   </Link>
                                 ) : (
-                                  <p className="truncate text-[13px] font-medium text-muted">{person}</p>
+                                  <p className="truncate text-[0.8125rem] font-medium text-muted">{person}</p>
                                 )}
                                 {a.status !== "assigned" && <Badge tone={ASSET_STATUS[a.status].tone}>{ASSET_STATUS[a.status].label}</Badge>}
                               </div>
@@ -183,7 +186,7 @@ export default function AssetsPage() {
                           {ident ? (
                             <>
                               <p className="text-xs text-muted">{ident.label}</p>
-                              <p className="font-mono text-[13px]">{ident.value}</p>
+                              <p className="font-mono text-[0.8125rem]">{ident.value}</p>
                             </>
                           ) : (
                             <span className="text-faint">—</span>

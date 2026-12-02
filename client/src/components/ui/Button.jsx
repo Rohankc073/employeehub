@@ -9,8 +9,8 @@ const variants = {
 };
 
 const sizes = {
-  sm: "h-8 px-3 text-[13px] gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-[13.5px] gap-2 rounded-lg",
+  sm: "h-8 px-3 text-[0.8125rem] gap-1.5 rounded-lg",
+  md: "h-10 px-4 text-[0.84375rem] gap-2 rounded-lg",
   lg: "h-11 px-5 text-sm gap-2 rounded-xl",
 };
 

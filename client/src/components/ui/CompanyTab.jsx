@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export function CompanyAvatar({ company, size = "md", className }) {
   if (!company) return null;
   const initials = (company.code || company.name || "?").slice(0, 2).toUpperCase();
-  const sizes = { sm: "size-6 text-[10px] rounded-md", md: "size-8 text-xs rounded-lg", lg: "size-11 text-sm rounded-xl" };
+  const sizes = { sm: "size-6 text-[0.625rem] rounded-md", md: "size-8 text-xs rounded-lg", lg: "size-11 text-sm rounded-xl" };
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center font-semibold text-white", sizes[size], className)}

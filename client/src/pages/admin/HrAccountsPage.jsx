@@ -118,7 +118,7 @@ export default function HrAccountsPage() {
                 <tr key={a.id} className="hover:bg-paper/50">
                   <Td>
                     <p className="font-medium">{a.name}</p>
-                    <p className="text-[13px] text-muted">{a.email}</p>
+                    <p className="text-[0.8125rem] text-muted">{a.email}</p>
                   </Td>
                   <Td className="hidden md:table-cell">
                     {a.companies.length ? (

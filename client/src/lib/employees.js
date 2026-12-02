@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { countryOf, nationalIdLabel } from "@/lib/countries";
+import { officeOf } from "@/lib/offices";
 
 export const STATUS = {
   candidate: { label: "Candidate", tone: "info" },
@@ -50,9 +51,14 @@ export function docCategoriesFor(nationality) {
   );
 }
 
-/** Documents HR should have on file, based on nationality: passport, home-country ID (if that country has one), photo, contract. */
-export function requiredDocuments(nationality) {
+/**
+ * Documents HR should have on file: passport, home-country ID (if that country has one), photo, contract.
+ * Someone working in their own country (an Indian at an India office) needs their national ID, not a passport.
+ */
+export function requiredDocuments(nationality, officeCode = "AE") {
   if (nationality === "AE") return ["passport", "family_book", "photo", "contract"];
+  const hasId = Boolean(nationalIdLabel(nationality) && countryOf(nationality)?.nationalId !== null);
+  if (nationality && nationality === officeCode) return [...(hasId ? ["national_id"] : []), "photo", "contract"];
   const list = ["passport"];
   if (nationalIdLabel(nationality) && countryOf(nationality)?.nationalId !== null) list.push("national_id");
   return [...list, "photo", "contract"];
@@ -69,8 +75,21 @@ export const EXPIRING_DOCS = { passport: "Passport" };
 
 export const labelOf = (list, value) => list.find((o) => o.value === value)?.label ?? "—";
 
-const aed = new Intl.NumberFormat("en-AE", { style: "currency", currency: "AED", maximumFractionDigits: 2, minimumFractionDigits: 0 });
-export const formatMoney = (v) => (v == null || v === "" ? "—" : aed.format(Number(v)));
+export const SALARY_CURRENCIES = [
+  { value: "AED", label: "AED · UAE dirham" },
+  { value: "INR", label: "INR · Indian rupee" },
+  { value: "USD", label: "USD · US dollar" },
+  { value: "NPR", label: "NPR · Nepali rupee" },
+];
+/** New people default to the currency of the company's office country. */
+export const defaultCurrency = (company) => officeOf(company).currency;
+
+const INDIAN_GROUPING = new Set(["INR", "NPR"]); // 1,20,000 rather than 120,000
+const moneyFmts = {};
+const moneyFmt = (currency) =>
+  (moneyFmts[currency] ??= new Intl.NumberFormat(INDIAN_GROUPING.has(currency) ? "en-IN" : "en-AE", { style: "currency", currency, currencyDisplay: "code", maximumFractionDigits: 2, minimumFractionDigits: 0 }));
+/** 8500 → "AED 8,500"; 120000, "INR" → "INR 1,20,000". */
+export const formatMoney = (v, currency = "AED") => (v == null || v === "" ? "—" : moneyFmt(currency || "AED").format(Number(v)).replace(/\u00a0/g, " "));
 
 export function formatBytes(n) {
   if (n < 1024) return `${n} B`;

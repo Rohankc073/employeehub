@@ -16,8 +16,8 @@ export function initialsOf(name = "") {
 /** Initials avatar with a stable colour per person. */
 export function Avatar({ name, size = "md", className, solid = false }) {
   const sizes = {
-    sm: "size-7 text-[11px]",
-    md: "size-9 text-[12px]",
+    sm: "size-7 text-[0.6875rem]",
+    md: "size-9 text-[0.75rem]",
     lg: "size-14 text-lg",
     xl: "size-20 text-2xl",
   };

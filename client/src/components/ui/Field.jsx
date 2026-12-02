@@ -12,18 +12,18 @@ export function Field({ label, hint, error, required, children, className }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label && (
-        <label htmlFor={id} className="text-[13px] font-semibold text-ink/80">
+        <label htmlFor={id} className="text-[0.8125rem] font-semibold text-ink/80">
           {label}
           {required && <span className="text-danger"> *</span>}
         </label>
       )}
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy })}
       {error ? (
-        <p id={`${id}-error`} className="text-[13px] text-danger">
+        <p id={`${id}-error`} className="text-[0.8125rem] text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-[13px] text-muted">
+        <p id={`${id}-hint`} className="text-[0.8125rem] text-muted">
           {hint}
         </p>
       ) : null}

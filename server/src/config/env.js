@@ -21,13 +21,16 @@ const schema = z.object({
   // once data exists, or those fields can no longer be read. Back it up with the database.
   ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/i, "ENCRYPTION_KEY must be 64 hex characters (openssl rand -hex 32)"),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(10),
+  // Where uploaded documents are kept. Point it at a bigger disk when they outgrow this one
+  // (move the existing files there first). Empty: server/storage/uploads.
+  UPLOAD_DIR: z.string().optional().default(""),
 
   // Session cookie only over HTTPS. Defaults to on in production; set "false" only to try
   // the app over plain http on the office network before nginx/HTTPS is in front of it.
   COOKIE_SECURE: z.enum(["true", "false"]).optional(),
   // "false" when the app is opened directly (no nginx in front), so clients cannot fake their IP.
   TRUST_PROXY: z.enum(["true", "false"]).optional(),
-  // Hour (UAE time, 0-23) after which HR is reminded that today's attendance isn't done.
+  // Hour (each office's local time, 0-23) after which HR is reminded that today's attendance isn't done.
   ATTENDANCE_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(18),
 
   GEMINI_API_KEY: z.string().optional().default(""),
@@ -53,7 +56,9 @@ module.exports = {
   isProd: env.NODE_ENV === "production",
   isTest: env.NODE_ENV === "test",
   clientOrigins: env.CLIENT_ORIGIN.split(",").map((s) => s.trim()).filter(Boolean),
-  uploadDir: path.join(__dirname, env.NODE_ENV === "test" ? "../../storage/test-uploads" : "../../storage/uploads"),
+  uploadDir: env.UPLOAD_DIR
+    ? path.resolve(env.UPLOAD_DIR)
+    : path.join(__dirname, env.NODE_ENV === "test" ? "../../storage/test-uploads" : "../../storage/uploads"),
   trustProxy: env.TRUST_PROXY ? env.TRUST_PROXY === "true" : env.NODE_ENV === "production",
   cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === "true" : env.NODE_ENV === "production",
   // The built web app (client/dist). In production the API serves it too, so one process

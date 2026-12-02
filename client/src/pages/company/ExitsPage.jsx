@@ -82,7 +82,7 @@ export default function ExitsPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Exits</h1>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <p className="mt-0.5 text-[0.8125rem] text-muted">
             People leaving {company.name}.
           </p>
         </div>
@@ -104,7 +104,7 @@ export default function ExitsPage() {
               aria-selected={params.status === t.value}
               onClick={() => update({ status: t.value })}
               className={cn(
-                "-mb-px border-b-2 py-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+                "-mb-px border-b-2 py-3 text-[0.8125rem] font-medium whitespace-nowrap transition-colors",
                 params.status === t.value
                   ? "border-accent text-accent"
                   : "border-transparent text-muted hover:text-ink",
@@ -146,7 +146,7 @@ export default function ExitsPage() {
           <div className="border-t border-line">
             <div
               className={cn(
-                "overflow-x-auto",
+                "relative overflow-x-auto",
                 list.isFetching && list.isPlaceholderData && "opacity-60",
               )}
             >
@@ -196,7 +196,7 @@ export default function ExitsPage() {
                           {labelOf(EXIT_TYPES, x.exit_type)}
                         </Td>
                         <Td>
-                          <p className="text-[13px]">
+                          <p className="text-[0.8125rem]">
                             {formatDate(x.last_working_day)}
                           </p>
                           {x.status === "in_progress" && (

@@ -6,11 +6,12 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { applyServerErrors } from "@/lib/form";
 import { companyPath } from "@/lib/activeCompany";
-import { EMPLOYMENT_TYPES, useLookups } from "@/lib/employees";
+import { EMPLOYMENT_TYPES, SALARY_CURRENCIES, defaultCurrency, useLookups } from "@/lib/employees";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
+import { officeOf } from "@/lib/offices";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { FieldGrid, FormSection } from "@/components/ui/FormFields";
+import { FieldGrid, FormSection, Select } from "@/components/ui/FormFields";
 import { Sheet } from "@/components/ui/Sheet";
 import { EmployeePicker } from "./EmployeePicker";
 
@@ -31,6 +32,7 @@ const EMPTY = {
   reporting_manager_id: null,
   nationality: "",
   monthly_salary: "",
+  salary_currency: "AED",
 };
 
 /** mode: "candidate" (offer stage) or "employee" (someone already working here). */
@@ -40,12 +42,13 @@ export function AddPersonSheet({ open, mode, company, onClose }) {
   const navigate = useNavigate();
   const { departments, designations } = useLookups(company.id);
 
-  const { register, handleSubmit, control, reset, setError, formState } = useForm({ defaultValues: EMPTY });
+  const empty = { ...EMPTY, salary_currency: defaultCurrency(company) };
+  const { register, handleSubmit, control, reset, setError, formState } = useForm({ defaultValues: empty });
   const { errors } = formState;
 
   useEffect(() => {
-    if (open) reset(EMPTY);
-  }, [open, reset]);
+    if (open) reset({ ...EMPTY, salary_currency: defaultCurrency(company) });
+  }, [open, reset, company]);
 
   const save = useMutation({
     mutationFn: (v) =>
@@ -100,7 +103,7 @@ export function AddPersonSheet({ open, mode, company, onClose }) {
               { name: "first_name", label: "First name", required: true },
               { name: "last_name", label: "Last name" },
               { name: "nationality", label: "Nationality", type: "select", options: COUNTRY_OPTIONS, hint: "Decides which ID documents are asked for." },
-              { name: "phone", label: "Mobile number", type: "tel", placeholder: "+971 50 123 4567" },
+              { name: "phone", label: `${officeOf(company).short} mobile`, type: "tel", placeholder: officeOf(company).phone },
               { name: isCandidate ? "personal_email" : "work_email", label: isCandidate ? "Personal email" : "Work email", type: "email" },
             ]}
           />
@@ -134,7 +137,10 @@ export function AddPersonSheet({ open, mode, company, onClose }) {
 
         <FormSection title="Salary" description={isCandidate ? "The monthly salary being offered." : "Monthly salary."}>
           <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-            <Field label="Monthly salary (AED)" error={errors.monthly_salary?.message}>
+            <Field label="Currency" error={errors.salary_currency?.message}>
+              {(a) => <Select {...a} options={SALARY_CURRENCIES} placeholder="Pick a currency" {...register("salary_currency")} />}
+            </Field>
+            <Field label="Monthly salary" error={errors.monthly_salary?.message}>
               {(a) => <Input {...a} inputMode="decimal" placeholder="e.g. 8500" {...register("monthly_salary")} />}
             </Field>
           </div>

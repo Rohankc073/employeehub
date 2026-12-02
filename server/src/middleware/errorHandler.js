@@ -20,6 +20,10 @@ function errorHandler(err, req, res, _next) {
   if (err.code === "ER_DUP_ENTRY") {
     return res.status(409).json({ error: { code: "DUPLICATE", message: "A record with these details already exists." } });
   }
+  if (err.code === "ER_LOCK_DEADLOCK" || err.code === "ER_LOCK_WAIT_TIMEOUT") {
+    (req.log || logger).warn({ err }, "database busy");
+    return res.status(409).json({ error: { code: "BUSY", message: "Someone else is saving the same records right now. Try again in a moment." } });
+  }
 
   (req.log || logger).error({ err }, "unhandled error");
   res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong on our side. Try again.", requestId: req.id } });

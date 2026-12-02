@@ -40,7 +40,7 @@ function LetterheadPicker({ label, which, template, companyId, onChanged }) {
         {has ? <img src={`/api${base}/${which}?v=${template.updated_at}`} alt="" className="max-h-full max-w-full object-contain" /> : <ImagePlus className="size-5 text-faint" aria-hidden />}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium">{label}</p>
+        <p className="text-[0.8125rem] font-medium">{label}</p>
         <div className="flex gap-3 text-xs">
           <label className="cursor-pointer font-medium text-accent hover:underline">
             {upload.isPending ? "Uploading…" : has ? "Replace" : "Upload image"}
@@ -163,7 +163,7 @@ export default function TemplateEditorPage() {
 
   return (
     <div>
-      <Link to={`${companyPath(company.id, "offer-letters")}?view=templates`} className="mb-4 inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-accent">
+      <Link to={`${companyPath(company.id, "offer-letters")}?view=templates`} className="mb-4 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted hover:text-accent">
         <ChevronLeft className="size-4" aria-hidden />
         Templates
       </Link>
@@ -220,7 +220,7 @@ export default function TemplateEditorPage() {
               Select text in the letter and press <strong>Make field</strong> to add one. "Fill from" pulls the value from the person's profile.
             </p>
             {draft.fields.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[13px] text-muted">No fields yet.</p>
+              <p className="px-4 py-6 text-center text-[0.8125rem] text-muted">No fields yet.</p>
             ) : (
               <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
                 {draft.fields.map((f) => (
@@ -234,9 +234,9 @@ export default function TemplateEditorPage() {
                     {f.formula !== undefined && f.formula !== null ? (
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-semibold text-info">Calculated</span>
+                          <span className="rounded bg-info-soft px-1.5 py-0.5 text-[0.6875rem] font-semibold text-info">Calculated</span>
                           <span className="truncate text-xs text-muted">{isValidFormula(f.formula) ? describeFormula(f.formula, draft.fields) : "Check the formula"}</span>
-                          <button type="button" onClick={() => updateField(f.key, { formula: undefined })} className="ml-auto text-[11px] text-muted hover:text-ink">
+                          <button type="button" onClick={() => updateField(f.key, { formula: undefined })} className="ml-auto text-[0.6875rem] text-muted hover:text-ink">
                             Type it instead
                           </button>
                         </div>
@@ -251,18 +251,18 @@ export default function TemplateEditorPage() {
                     ) : (
                       <>
                         <div className="grid grid-cols-2 gap-2">
-                          <Select value={f.type} onChange={(e) => updateField(f.key, { type: e.target.value })} options={FIELD_TYPES} placeholder="Type" aria-label="Type" className="h-8 text-[13px]" />
+                          <Select value={f.type} onChange={(e) => updateField(f.key, { type: e.target.value })} options={FIELD_TYPES} placeholder="Type" aria-label="Type" className="h-8 text-[0.8125rem]" />
                           <Select
                             value={f.source}
                             onChange={(e) => updateField(f.key, { source: e.target.value || "manual" })}
                             options={sourceOptions}
                             placeholder="Fill from"
                             aria-label="Fill from"
-                            className="h-8 text-[13px]"
+                            className="h-8 text-[0.8125rem]"
                           />
                         </div>
                         {(f.type === "money" || f.type === "number") && (
-                          <button type="button" onClick={() => updateField(f.key, { formula: "" })} className="self-start text-[11px] font-medium text-accent hover:underline">
+                          <button type="button" onClick={() => updateField(f.key, { formula: "" })} className="self-start text-[0.6875rem] font-medium text-accent hover:underline">
                             Calculate from other fields
                           </button>
                         )}

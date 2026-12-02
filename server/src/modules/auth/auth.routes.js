@@ -58,6 +58,10 @@ router.get("/session", requireAuth, async (req, res) => {
   res.json(await sessionPayload(req));
 });
 
+router.get("/profile", requireAuth, async (req, res) => {
+  res.json({ data: await service.profileFor(req.user) });
+});
+
 router.post("/logout", (req, res) => {
   if (!req.session) return res.status(204).end();
   req.session.destroy(() => {

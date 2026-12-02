@@ -38,7 +38,7 @@ export default function LoginPage() {
           <h2 className="max-w-md text-3xl leading-tight font-semibold text-white">People management for all your companies</h2>
           <ul className="mt-6 space-y-3">
             {POINTS.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-[15px] text-white/85">
+              <li key={p} className="flex items-center gap-3 text-[0.9375rem] text-white/85">
                 <CheckCircle2 className="size-5 text-nav-active" />
                 {p}
               </li>
@@ -52,7 +52,7 @@ export default function LoginPage() {
                 <p className="text-sm font-semibold text-ink">Aarav Kapoor</p>
                 <p className="text-xs text-muted">Sales Executive · Dubai</p>
               </div>
-              <span className="ml-auto rounded-full bg-ok-soft px-2 py-0.5 text-[11px] font-medium text-ok">Active</span>
+              <span className="ml-auto rounded-full bg-ok-soft px-2 py-0.5 text-[0.6875rem] font-medium text-ok">Active</span>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[
@@ -61,7 +61,7 @@ export default function LoginPage() {
                 ["Salary", "AED 6,500"],
               ].map(([a, b]) => (
                 <div key={a} className="rounded-lg bg-paper px-2 py-2">
-                  <p className="text-[11px] text-muted">{a}</p>
+                  <p className="text-[0.6875rem] text-muted">{a}</p>
                   <p className="text-xs font-semibold text-ink">{b}</p>
                 </div>
               ))}
@@ -81,7 +81,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 flex flex-col gap-5">
             {formError && (
-              <div role="alert" className="flex gap-2.5 rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-[13px] text-danger">
+              <div role="alert" className="flex gap-2.5 rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-[0.8125rem] text-danger">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span>{formError}</span>
               </div>
@@ -100,7 +100,7 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-8 text-[13px] text-muted">Forgot your password? Ask your super admin to reset it.</p>
+          <p className="mt-8 text-[0.8125rem] text-muted">Forgot your password? Ask your super admin to reset it.</p>
         </div>
       </main>
     </div>

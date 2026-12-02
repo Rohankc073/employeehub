@@ -69,7 +69,7 @@ export function FormSection({ title, description, children }) {
   return (
     <fieldset className="flex flex-col gap-4">
       <div>
-        <legend className="text-[13px] font-semibold text-ink">{title}</legend>
+        <legend className="text-[0.8125rem] font-semibold text-ink">{title}</legend>
         {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
       </div>
       {children}
