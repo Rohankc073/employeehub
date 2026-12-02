@@ -116,20 +116,7 @@ The layout grows with the screen, from a phone up to large and curved monitors (
 
 ### How a month's pay is worked out
 
-```mermaid
-flowchart LR
-  A[Monthly salary] --> D[Day rate]
-  B[Days in the month] --> D
-  C[Attendance:<br/>absent, half days,<br/>unpaid leave] --> E[Unpaid days]
-  D --> F[Salary earned]
-  E --> F
-  F --> G[Net pay]
-  H[Extra pay:<br/>bonus, overtime] --> G
-  I[Deductions:<br/>advance, loan] --> G
-  G --> J[Payslips]
-  G --> K[Excel]
-  G --> L[PDF]
-```
+<p align="center"><img src="docs/screenshots/pay-flow.png" alt="Monthly salary and days in the month give a day rate; attendance gives unpaid days; together they give salary earned, then extra pay and deductions give net pay, which produces payslips, Excel and PDF" width="100%"></p>
 
 Here is Anjali from the screenshots, for **Kartik 2083**, a 30-day Nepali month:
 
