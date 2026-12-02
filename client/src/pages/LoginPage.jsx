@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Building2, CalendarDays, FileText, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -12,7 +12,11 @@ const schema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
-const POINTS = ["Every company in one place", "Employee records, documents and salary", "Assets, documents and exits"];
+const POINTS = [
+  [Building2, "All your companies"],
+  [CalendarDays, "Nepali calendar"],
+  [FileText, "Excel & PDF payroll"],
+];
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,82 +31,128 @@ export default function LoginPage() {
   const formError = login.error && !login.error.fields ? login.error.message : null;
 
   return (
-    <div className="grid min-h-dvh bg-surface lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-brand lg:flex lg:flex-col lg:justify-between lg:p-12" aria-hidden>
-        <div className="absolute -top-24 -right-24 size-96 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute -bottom-40 -left-24 size-[28rem] rounded-full border-[56px] border-white/[0.04]" />
-        <div className="absolute top-1/3 -right-32 size-80 rounded-full border-[40px] border-white/[0.04]" />
-        <Logo light className="relative" nameClassName="text-lg" />
+    // Desktop: exactly one screen, nothing to scroll. Phones scroll as normal.
+    <div className="grid min-h-dvh bg-surface lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden">
+      <BrandPanel />
 
-        <div className="relative">
-          <h2 className="max-w-md text-3xl leading-tight font-semibold text-white">People management for all your companies</h2>
-          <ul className="mt-6 space-y-3">
-            {POINTS.map((p) => (
-              <li key={p} className="flex items-center gap-3 text-[0.9375rem] text-white/85">
-                <CheckCircle2 className="size-5 text-nav-active" />
-                {p}
-              </li>
-            ))}
-          </ul>
+      <main className="relative flex min-h-0 flex-col">
+        {/* Phones and tablets: a slim brand strip instead of the side panel. */}
+        <div className="bg-login px-6 py-7 lg:hidden">
+          <Logo light nameClassName="text-lg" />
+        </div>
 
-          <div className="mt-12 max-w-sm rounded-xl bg-white/95 p-4 shadow-2xl">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">AK</span>
-              <div>
-                <p className="text-sm font-semibold text-ink">Aarav Kapoor</p>
-                <p className="text-xs text-muted">Sales Executive · Dubai</p>
-              </div>
-              <span className="ml-auto rounded-full bg-ok-soft px-2 py-0.5 text-[0.6875rem] font-medium text-ok">Active</span>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              {[
-                ["Laptop", "Given"],
-                ["Visa", "Valid"],
-                ["Salary", "AED 6,500"],
-              ].map(([a, b]) => (
-                <div key={a} className="rounded-lg bg-paper px-2 py-2">
-                  <p className="text-[0.6875rem] text-muted">{a}</p>
-                  <p className="text-xs font-semibold text-ink">{b}</p>
+        <div className="flex flex-1 items-start justify-center px-6 py-10 sm:items-center sm:px-10 lg:py-6">
+          <div className="w-full max-w-[24rem] motion-safe:animate-rise 3xl:[zoom:1.2] 4xl:[zoom:1.35]">
+            <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-0.02em]">Sign in</h1>
+            <p className="mt-2 text-[0.9375rem] text-muted">Welcome back. Enter your work email and password.</p>
+
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 flex flex-col gap-5">
+              {formError && (
+                <div role="alert" className="flex gap-2.5 rounded-lg border border-danger/20 bg-danger-soft px-3.5 py-3 text-[0.8125rem] text-danger">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>{formError}</span>
                 </div>
-              ))}
-            </div>
+              )}
+
+              <Field label="Email" error={errors.email?.message}>
+                {(a) => (
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint" aria-hidden />
+                    <Input {...a} type="email" autoComplete="username" autoFocus placeholder="name@company.com" className="h-11 pl-10" {...register("email")} />
+                  </div>
+                )}
+              </Field>
+
+              <Field label="Password" error={errors.password?.message}>
+                {(a) => (
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2 text-faint" aria-hidden />
+                    <PasswordInput {...a} autoComplete="current-password" className="h-11 pl-10" {...register("password")} />
+                  </div>
+                )}
+              </Field>
+
+              <Button type="submit" size="lg" loading={login.isPending} className="group mt-2 w-full">
+                Sign in
+                <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
+              </Button>
+            </form>
+
+            <p className="mt-6 border-t border-line pt-5 text-[0.8125rem] leading-relaxed text-muted">
+              Forgot your password? Ask your super admin to reset it.
+            </p>
           </div>
         </div>
 
-        <p className="relative text-xs text-white/60">Access is managed by your organisation’s administrator.</p>
-      </aside>
-
-      <main className="flex items-center justify-center bg-paper px-4 py-12 sm:px-8 lg:bg-surface">
-        <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-8 shadow-card lg:border-0 lg:p-0 lg:shadow-none">
-          <Logo className="mb-10 lg:hidden" nameClassName="text-lg" />
-
-          <h1 className="text-2xl font-semibold">Welcome back</h1>
-          <p className="mt-1.5 text-muted">Sign in to continue.</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 flex flex-col gap-5">
-            {formError && (
-              <div role="alert" className="flex gap-2.5 rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-[0.8125rem] text-danger">
-                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>{formError}</span>
-              </div>
-            )}
-
-            <Field label="Email" error={errors.email?.message}>
-              {(a) => <Input {...a} type="email" autoComplete="username" autoFocus className="h-10" {...register("email")} />}
-            </Field>
-
-            <Field label="Password" error={errors.password?.message}>
-              {(a) => <PasswordInput {...a} autoComplete="current-password" className="h-10" {...register("password")} />}
-            </Field>
-
-            <Button type="submit" size="lg" loading={login.isPending} className="mt-1 w-full">
-              Sign in
-            </Button>
-          </form>
-
-          <p className="mt-8 text-[0.8125rem] text-muted">Forgot your password? Ask your super admin to reset it.</p>
-        </div>
+        <p className="px-6 pb-5 text-center text-xs text-faint">© {new Date().getFullYear()} EmployeeHub</p>
       </main>
+    </div>
+  );
+}
+
+/** Left half on laptops and bigger. The card holds sample figures only: no names. */
+function BrandPanel() {
+  return (
+    <aside className="relative hidden min-h-0 overflow-hidden bg-login text-white lg:block" aria-hidden>
+      <div className="absolute inset-0 bg-dots [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
+
+      <div className="relative flex h-full flex-col justify-between gap-8 px-12 py-10 xl:px-16 xl:py-12 3xl:[zoom:1.3] 4xl:[zoom:1.45]">
+        <Logo light nameClassName="text-xl" />
+
+        <div className="max-w-[30rem]">
+          <h2 className="text-[2.25rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-white xl:text-[2.6rem]">
+            HR, attendance and payroll for <span className="text-nav-active">every company you run.</span>
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-[#c9d6ee]">Mark attendance each day. Payroll and payslips are ready at the end of the month.</p>
+
+          <SummaryCard />
+        </div>
+
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[0.8125rem] text-[#c9d6ee] [@media(max-height:700px)]:hidden">
+          {POINTS.map(([Icon, text]) => (
+            <li key={text} className="flex items-center gap-2">
+              <Icon className="size-4 text-nav-active" />
+              {text}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
+function SummaryCard() {
+  return (
+    <div className="mt-8 rounded-2xl bg-white p-5 text-ink shadow-[0_24px_60px_-24px_rgb(0_0_0/0.55)] motion-safe:animate-rise xl:p-6 [@media(max-height:640px)]:hidden">
+      <div className="flex items-center justify-between">
+        <p className="text-[0.8125rem] font-semibold text-muted">Payroll · this month</p>
+        <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">Finalised</span>
+      </div>
+      <p className="mt-2 font-display text-[1.9rem] leading-none font-bold tracking-tight tabular-nums">6,11,433</p>
+      <p className="mt-1.5 text-xs text-muted">Net pay for 10 people</p>
+
+      <div className="mt-5 grid grid-cols-3 divide-x divide-line rounded-xl border border-line">
+        {[
+          ["Present today", "9 / 10"],
+          ["On leave", "1"],
+          ["Payslips", "10 ready"],
+        ].map(([label, value]) => (
+          <div key={label} className="px-3 py-2.5">
+            <p className="text-[0.6875rem] font-medium text-muted">{label}</p>
+            <p className="mt-0.5 text-sm font-bold tabular-nums">{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4">
+        <div className="flex justify-between text-[0.6875rem] font-medium text-muted">
+          <span>Attendance marked</span>
+          <span className="tabular-nums">90%</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-paper">
+          <div className="h-full w-[90%] rounded-full bg-accent" />
+        </div>
+      </div>
     </div>
   );
 }
