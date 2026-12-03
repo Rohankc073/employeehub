@@ -63,32 +63,8 @@ ENVEOF
   echo "Created with new random passwords and keys."
 fi
 
-# ---- 2. Chrome for offer-letter PDFs (offer letters are switched off for now) ----
-# When they're turned back on, run:  WITH_PDF=1 bash deploy/server-setup.sh
-if [ "${WITH_PDF:-0}" = "1" ] && [ -z "$(envget CHROME_PATH)" ]; then
-  say "Finding Chrome for PDF letters"
-  CHROME=""
-  for c in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /usr/bin/google-chrome-stable /snap/bin/chromium; do
-    [ -x "$c" ] && CHROME="$c" && break
-  done
-  if [ -z "$CHROME" ]; then
-    echo "No system Chrome found; downloading a private headless Chrome into $APP_DIR/.chrome (no sudo needed)."
-    npx -y @puppeteer/browsers install chrome-headless-shell@stable --path "$APP_DIR/.chrome" >/dev/null
-    CHROME="$(find "$APP_DIR/.chrome" -type f -name chrome-headless-shell | head -1)"
-  fi
-  if [ -n "$CHROME" ]; then
-    echo "CHROME_PATH=$CHROME" >> "$ENV_FILE"
-    if ! "$CHROME" --headless --no-sandbox --dump-dom about:blank >/dev/null 2>&1; then
-      echo "Chrome is there but won't start, usually missing system libraries. Ask whoever has sudo to run:"
-      echo "  sudo apt-get install -y libnss3 libatk-bridge2.0-0 libgbm1 libxkbcommon0 libasound2t64 || sudo apt-get install -y libasound2"
-      echo "Everything else works without it; only PDF letters need it."
-    else
-      echo "Using $CHROME"
-    fi
-  else
-    echo "Couldn't get Chrome. PDF letters won't work until CHROME_PATH is set in server/.env."
-  fi
-fi
+# ---- 2. Chrome for PDFs (payroll report, offer letters) ----
+ensure_chrome
 
 # ---- 3. Database ----
 say "Starting the database (Docker container $DB_CONTAINER)"

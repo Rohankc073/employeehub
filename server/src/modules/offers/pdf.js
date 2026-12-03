@@ -20,7 +20,7 @@ function getBrowser() {
       .catch((err) => {
         browserPromise = null;
         logger.error({ err }, "could not start Chrome for PDFs");
-        throw new AppError(503, "PDF_UNAVAILABLE", "PDF creation isn't available on this server. Set CHROME_PATH to a Chrome or Chromium install.");
+        throw new AppError(503, "PDF_UNAVAILABLE", "PDFs aren't set up on this server yet. Whoever runs the server can fix it by running deploy/update.sh.");
       });
   }
   return browserPromise;

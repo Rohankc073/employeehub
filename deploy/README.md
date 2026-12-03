@@ -90,5 +90,11 @@ docker logs employeehub-db    # database logs
 
 ## Turning offer letters back on
 
-Set `offerLetters: true` in `client/src/lib/features.js`, then on the server run
-`WITH_PDF=1 bash deploy/server-setup.sh` once (installs Chrome for PDFs) and ship again.
+Set `offerLetters: true` in `client/src/lib/features.js` and ship again.
+
+## PDFs and Chrome
+
+The payroll PDF (and offer letters) are made by headless Chrome. `update.sh` and `server-setup.sh`
+check it every time: they use a system Chrome/Chromium if there is one, otherwise they download a
+private copy into `~/employeehub/.chrome` (no sudo) and write its path to `CHROME_PATH` in `server/.env`.
+If they say Chrome won't start, run the `sudo apt-get install ...` line they print, then `update.sh` again.

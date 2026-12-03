@@ -13,3 +13,9 @@ server/logs/
 
 # Built on the server by deploy/update.sh
 client/dist/
+
+# Private headless Chrome the server downloads for PDFs
+.chrome/
+
+# Demo videos recorded from the live site (real staff details): keep local
+docs/video/

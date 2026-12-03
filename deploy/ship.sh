@@ -30,6 +30,7 @@ rsync -az --delete \
   --exclude='server/.env' --exclude='server/.env.*' \
   --exclude='server/storage/' \
   --exclude='server/tests/' \
+  --exclude='.chrome/' \
   --include='client/' --include='client/dist/***' --exclude='client/*' \
   "$ROOT/server" "$ROOT/client" "$ROOT/deploy" "$SERVER:$APP_DIR/"
 

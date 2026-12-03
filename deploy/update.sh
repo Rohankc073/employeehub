@@ -12,6 +12,7 @@ install_server_deps
 if [ -f "$APP_DIR/client/package.json" ]; then build_client; fi
 say "Applying database changes"
 (cd "$APP_DIR/server" && npm run migrate --silent)
+ensure_chrome
 say "Restarting EmployeeHub"
 start_app
 health_check
